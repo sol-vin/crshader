@@ -111,6 +111,22 @@ module CrShader
         gray = grayscale(c)
         mix(vec3(gray, gray, gray), c, saturation)
       end
+
+      def srgb_to_linear(c_in : Vec3) : Vec3
+        c = clamp(c_in, vec3(0.0, 0.0, 0.0), vec3(1.0, 1.0, 1.0))
+        lo = c / 12.92
+        hi = pow((c + vec3(0.055, 0.055, 0.055)) / 1.055, vec3(2.4, 2.4, 2.4))
+        t = step(vec3(0.04045, 0.04045, 0.04045), c)
+        mix(lo, hi, t)
+      end
+
+      def linear_to_srgb(c_in : Vec3) : Vec3
+        c = max(c_in, vec3(0.0, 0.0, 0.0))
+        lo = c * 12.92
+        hi = 1.055 * pow(c, vec3(1.0 / 2.4, 1.0 / 2.4, 1.0 / 2.4)) - vec3(0.055, 0.055, 0.055)
+        t = step(vec3(0.0031308, 0.0031308, 0.0031308), c)
+        clamp(mix(lo, hi, t), vec3(0.0, 0.0, 0.0), vec3(1.0, 1.0, 1.0))
+      end
     CR
 
     LIGHTING_LIB = <<-CR
@@ -426,7 +442,86 @@ module CrShader
     def self.load_module(mod_name : String) : Array(Crystal::Def)
       source = module_source(mod_name)
       return [] of Crystal::Def unless source
+      parse_defs(source)
+    end
 
+    def self.color_conversion_defs(
+      target : ShaderTarget = ShaderTarget::GDShader,
+      color_mode : ColorMode = ColorMode::Auto,
+    ) : Array(Crystal::Def)
+      eff_mode = (color_mode == ColorMode::Auto && !target.gdshader_like?) ? ColorMode::Linear : color_mode
+      source = case eff_mode
+               when ColorMode::Linear
+                 <<-CR
+                   def srgb_to_working(c : Vec3) : Vec3
+                     srgb_to_linear(c)
+                   end
+
+                   def source_tex_to_working(c : Vec3) : Vec3
+                     c
+                   end
+
+                   def linear_to_working(c : Vec3) : Vec3
+                     c
+                   end
+
+                   def working_to_srgb(c : Vec3) : Vec3
+                     linear_to_srgb(c)
+                   end
+
+                   def working_to_linear(c : Vec3) : Vec3
+                     c
+                   end
+                 CR
+               when ColorMode::Srgb
+                 <<-CR
+                   def srgb_to_working(c : Vec3) : Vec3
+                     c
+                   end
+
+                   def source_tex_to_working(c : Vec3) : Vec3
+                     linear_to_srgb(c)
+                   end
+
+                   def linear_to_working(c : Vec3) : Vec3
+                     linear_to_srgb(c)
+                   end
+
+                   def working_to_srgb(c : Vec3) : Vec3
+                     c
+                   end
+
+                   def working_to_linear(c : Vec3) : Vec3
+                     srgb_to_linear(c)
+                   end
+                 CR
+               else # Auto (GDShader / GDShaderInc with compile-time OUTPUT_IS_SRGB)
+                 <<-CR
+                   def srgb_to_working(c : Vec3) : Vec3
+                     OUTPUT_IS_SRGB ? c : srgb_to_linear(c)
+                   end
+
+                   def source_tex_to_working(c : Vec3) : Vec3
+                     OUTPUT_IS_SRGB ? linear_to_srgb(c) : c
+                   end
+
+                   def linear_to_working(c : Vec3) : Vec3
+                     OUTPUT_IS_SRGB ? linear_to_srgb(c) : c
+                   end
+
+                   def working_to_srgb(c : Vec3) : Vec3
+                     OUTPUT_IS_SRGB ? c : linear_to_srgb(c)
+                   end
+
+                   def working_to_linear(c : Vec3) : Vec3
+                     OUTPUT_IS_SRGB ? srgb_to_linear(c) : c
+                   end
+                 CR
+               end
+      parse_defs(source)
+    end
+
+    private def self.parse_defs(source : String) : Array(Crystal::Def)
       parsed = Crystal::Parser.new(source).parse
       defs = [] of Crystal::Def
       if parsed.is_a?(Crystal::Expressions)

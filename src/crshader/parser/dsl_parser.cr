@@ -24,6 +24,8 @@ module CrShader
     getter loaded_modules : Set(String)
     getter force_target : Bool
     property feature_overrides : Hash(String, FeatureValue)
+    property color_mode : ColorMode
+    getter force_color_mode : Bool
 
     def initialize(
       @filename : String? = nil,
@@ -31,9 +33,18 @@ module CrShader
       @loaded_modules : Set(String) = Set(String).new,
       @force_target : Bool = false,
       @feature_overrides : Hash(String, FeatureValue) = {} of String => FeatureValue,
+      @color_mode : ColorMode = ColorMode::Auto,
+      @force_color_mode : Bool = false,
     )
+      if !@force_color_mode && (cm_ov = @feature_overrides["color_mode"]?)
+        if parsed_cm = ColorMode.from_string?(VariantCache.normalize_feature_val(cm_ov))
+          @color_mode = parsed_cm
+          @force_color_mode = true
+        end
+      end
       @program = ShaderProgram.new(default_target)
-      @macro_engine = MacroEngine.new(default_target, @program.shader_type)
+      @program.color_mode = @color_mode
+      @macro_engine = MacroEngine.new(default_target, @program.shader_type, @color_mode)
       @source_lines = [] of String
       if fn = @filename
         if File.exists?(fn)
@@ -125,11 +136,12 @@ module CrShader
 
       # Pre-load required modules & macros BEFORE macro expansion so imported macros/constants expand!
       preload_requires(ast)
-      @macro_engine.configure_target(@program.target, @program.shader_type)
+      @macro_engine.configure_target(@program.target, @program.shader_type, @program.color_mode)
 
       # Pre-scan feature declarations & overrides BEFORE macro / when_feature expansion!
       prescan_features(ast)
       apply_orphan_feature_overrides
+      sync_color_mode_from_features!
 
       # Macro & feature guard expansion pass
       expanded_ast = @macro_engine.expand(ast)
@@ -354,6 +366,14 @@ module CrShader
         process_image_call(node)
       when "feature"
         process_feature_call(node)
+      when "color_mode", "srgb_mode"
+        if !@force_color_mode && (arg = node.args.first?)
+          if cm = ColorMode.from_string?(node_to_string_or_sym(arg))
+            @color_mode = cm
+            @program.color_mode = cm
+            @macro_engine.configure_target(@program.target, @program.shader_type, cm)
+          end
+        end
       when "emit_target", "output_target"
         process_emit_target_call(node)
       when "gradient"
@@ -423,6 +443,7 @@ module CrShader
       return if out_path.empty?
 
       explicit_target : ShaderTarget? = nil
+      explicit_color_mode : ColorMode? = nil
       compute_hdr = false
       feats = {} of String => FeatureValue
 
@@ -439,6 +460,11 @@ module CrShader
         when "target"
           if st = ShaderTarget.from_string?(node_to_string_or_sym(narg.value))
             explicit_target = st
+          end
+        when "color_mode", "srgb_mode"
+          if cm = ColorMode.from_string?(node_to_string_or_sym(narg.value))
+            explicit_color_mode = cm
+            feats["color_mode"] = cm.to_keyword
           end
         when "godot_compute_header", "compute_header"
           compute_hdr = (narg.value.to_s == "true")
@@ -464,7 +490,8 @@ module CrShader
         output_path: out_path,
         target: explicit_target,
         godot_compute_header: compute_hdr,
-        features: feats
+        features: feats,
+        color_mode: explicit_color_mode
       )
       @program.emit_targets.reject! { |e| e.output_path == out_path }
       @program.emit_targets << decl
@@ -473,6 +500,12 @@ module CrShader
       if !@force_target && @program.emit_targets.size == 1
         if t = explicit_target
           @program.target = t
+        end
+      end
+      if !@force_color_mode && @program.emit_targets.size == 1
+        if cm = explicit_color_mode
+          @color_mode = cm
+          @program.color_mode = cm
         end
       end
     end
@@ -1106,7 +1139,7 @@ module CrShader
           @program.shader_type = ShaderType::CanvasItem
         end
       end
-      @macro_engine.configure_target(@program.target, @program.shader_type)
+      @macro_engine.configure_target(@program.target, @program.shader_type, @program.color_mode)
     end
 
     private def preload_requires(node : Crystal::ASTNode) : Void
@@ -1131,8 +1164,31 @@ module CrShader
       when Crystal::Call
         if node.name == "feature" && node.obj.nil?
           register_feature_from_call(node)
+        elsif (node.name == "color_mode" || node.name == "srgb_mode") && node.obj.nil? && !@force_color_mode
+          if arg = node.args.first?
+            if cm = ColorMode.from_string?(node_to_string_or_sym(arg))
+              @color_mode = cm
+              @program.color_mode = cm
+              @macro_engine.configure_target(@program.target, @program.shader_type, cm)
+            end
+          end
         elsif (blk = node.block)
           prescan_features(blk.body)
+        end
+      end
+    end
+
+    private def sync_color_mode_from_features! : Void
+      if @force_color_mode
+        @program.color_mode = @color_mode
+        @macro_engine.configure_target(@program.target, @program.shader_type, @color_mode)
+        return
+      end
+      if f = @program.features.find { |fd| fd.name == "color_mode" || fd.name == "srgb_mode" }
+        if cm = ColorMode.from_string?(f.active_value)
+          @color_mode = cm
+          @program.color_mode = cm
+          @macro_engine.configure_target(@program.target, @program.shader_type, cm)
         end
       end
     end

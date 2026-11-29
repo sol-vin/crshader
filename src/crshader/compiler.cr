@@ -13,6 +13,7 @@ require "./transpiler/gdshader/emitter"
 require "./transpiler/gdshader/gdshaderinc_emitter"
 require "./transpiler/glsl/emitter"
 require "./runtime/variant_cache"
+require "./runtime/screen_quad"
 require "./composer/shader_composer"
 require "./builder/shader_builder"
 require "./templates"
@@ -20,6 +21,7 @@ require "./templates"
 module CrShader
   class Compiler
     property target_override : ShaderTarget? = nil
+    property color_mode : ColorMode? = nil
     property verbose : Bool = false
     property optimize_names : Bool = false
     property skip_validation : Bool = false
@@ -36,6 +38,7 @@ module CrShader
       @feature_overrides : Hash(String, FeatureValue) = {} of String => FeatureValue,
       @strip_debug_inspects : Bool = false,
       @godot_compute_header : Bool = false,
+      @color_mode : ColorMode? = nil,
     )
     end
 
@@ -86,14 +89,18 @@ module CrShader
         filename: filename,
         default_target: @target_override || ShaderTarget::GDShader,
         force_target: !@target_override.nil?,
-        feature_overrides: @feature_overrides
+        feature_overrides: @feature_overrides,
+        color_mode: @color_mode || ColorMode::Auto,
+        force_color_mode: !@color_mode.nil?
       )
       program = parser.parse(source)
       @last_program = program
 
-      # Determine target early so validation & extensions see final target
+      # Determine target & color_mode early so validation, extensions & stdlib see final settings
       target = @target_override || program.target
       program.target = target
+      eff_color_mode = @color_mode || program.color_mode
+      program.color_mode = eff_color_mode
 
       # Extension AST transformations + Visual Inspector probes
       Extensions.transform_program(program)
@@ -119,16 +126,22 @@ module CrShader
       # Set up tree shaker for stdlib, imported modules, and helper functions
       tree_shaker = TreeShaker.new
 
-      # Always include core math, color, blend, and uv helpers in pool for fluent method chains
+      # Always include core math, color, blend, uv, and color-mode working-space helpers in pool
       ["math", "color", "blend", "uv"].each do |core_mod|
         Std.load_module(core_mod).each do |d|
+          next if program.external_functions.includes?(d.name) && !program.functions.has_key?(d.name)
           tree_shaker.add_library_def(d)
         end
+      end
+      Std.color_conversion_defs(target, eff_color_mode).each do |d|
+        next if program.external_functions.includes?(d.name) && !program.functions.has_key?(d.name)
+        tree_shaker.add_library_def(d)
       end
 
       # Include any required standard libraries in pool
       program.requires.each do |req_name|
         Std.load_module(req_name).each do |d|
+          next if program.external_functions.includes?(d.name) && !program.functions.has_key?(d.name)
           tree_shaker.add_library_def(d)
         end
       end
@@ -187,7 +200,9 @@ module CrShader
         filename: filename,
         default_target: @target_override || ShaderTarget::GDShader,
         force_target: !@target_override.nil?,
-        feature_overrides: @feature_overrides
+        feature_overrides: @feature_overrides,
+        color_mode: @color_mode || ColorMode::Auto,
+        force_color_mode: !@color_mode.nil?
       )
       probe_prog = probe_parser.parse(source)
       results = [] of Tuple(String, ShaderTarget, String)
@@ -210,7 +225,8 @@ module CrShader
             skip_validation: @skip_validation,
             feature_overrides: merged_feats,
             strip_debug_inspects: @strip_debug_inspects,
-            godot_compute_header: @godot_compute_header || et.godot_compute_header
+            godot_compute_header: @godot_compute_header || et.godot_compute_header,
+            color_mode: @color_mode || et.color_mode
           )
           code = sub_compiler.compile_source(source, filename: filename)
           res_target = sub_compiler.last_program.try(&.target) || et.target || ShaderTarget::GDShader

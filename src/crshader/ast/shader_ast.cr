@@ -310,6 +310,7 @@ module CrShader
   class EmitTargetDecl
     property output_path : String
     property target : ShaderTarget?
+    property color_mode : ColorMode?
     property godot_compute_header : Bool
     property features : Hash(String, FeatureValue)
 
@@ -318,6 +319,7 @@ module CrShader
       @target : ShaderTarget? = nil,
       @godot_compute_header : Bool = false,
       @features : Hash(String, FeatureValue) = {} of String => FeatureValue,
+      @color_mode : ColorMode? = nil,
     )
     end
   end
@@ -325,6 +327,7 @@ module CrShader
   class ShaderProgram
     property target : ShaderTarget = ShaderTarget::GDShader
     property shader_type : ShaderType = ShaderType::Spatial
+    property color_mode : ColorMode = ColorMode::Auto
     property render_modes : Array(String) = [] of String
     property setup_gdshader : Bool = false
     property emit_targets : Array(EmitTargetDecl) = [] of EmitTargetDecl

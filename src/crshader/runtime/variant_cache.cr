@@ -68,12 +68,15 @@ module CrShader
       features : Hash(String, FeatureValue)? = nil,
       strip_debug_inspects : Bool = false,
       optimize_names : Bool = false,
+      color_mode : ColorMode? = nil,
     ) : Tuple(UInt64, String)
       sig = canonical_feature_signature(features)
       h = FNV_OFFSET_BASIS
       h = fnv1a_update(h, source)
       h = fnv1a_byte(h, 0x1f_u8)
       h = fnv1a_update(h, target ? target.to_target_keyword : "auto")
+      h = fnv1a_byte(h, 0x1f_u8)
+      h = fnv1a_update(h, color_mode ? color_mode.to_keyword : "default")
       h = fnv1a_byte(h, 0x1f_u8)
       h = fnv1a_byte(h, strip_debug_inspects ? 1_u8 : 0_u8)
       h = fnv1a_byte(h, optimize_names ? 1_u8 : 0_u8)
@@ -101,13 +104,15 @@ module CrShader
       strip_debug_inspects : Bool = false,
       optimize_names : Bool = false,
       filename : String? = nil,
+      color_mode : ColorMode? = nil,
     ) : CachedVariant
       key, sig = self.class.compute_key(
         source: source,
         target: target,
         features: features,
         strip_debug_inspects: strip_debug_inspects,
-        optimize_names: optimize_names
+        optimize_names: optimize_names,
+        color_mode: color_mode
       )
 
       @mutex.synchronize do
@@ -121,7 +126,8 @@ module CrShader
         target_override: target,
         optimize_names: optimize_names,
         feature_overrides: features ? features.dup : ({} of String => FeatureValue),
-        strip_debug_inspects: strip_debug_inspects
+        strip_debug_inspects: strip_debug_inspects,
+        color_mode: color_mode
       )
       compiled_code = compiler.compile_source(source, filename: filename)
       resolved_target = compiler.last_program.try(&.target) || target || ShaderTarget::GDShader

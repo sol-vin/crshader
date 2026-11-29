@@ -1,4 +1,9 @@
 # CARBON CHANGELOG
+## [0.1.73] - 2026-11-28
+### 🛠️ Chores & Tooling
+- • **[DEPS]** lock lapis v0.6.0 on 4.8-rc1 ([`9d66eab`](https://github.com/sol-vin/crshader/commit/9d66eab))
+
+---
 ## [0.1.72] - 2026-11-27
 ---
 ## [0.1.71] - 2026-11-27

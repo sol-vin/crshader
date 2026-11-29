@@ -8,16 +8,30 @@ module CrShader
     property constants : Hash(String, Crystal::ASTNode) = {} of String => Crystal::ASTNode
     property features : Hash(String, Crystal::ASTNode) = {} of String => Crystal::ASTNode
 
-    def initialize(target : ShaderTarget = ShaderTarget::GDShader, shader_type : ShaderType = ShaderType::Spatial)
-      configure_target(target, shader_type)
+    def initialize(
+      target : ShaderTarget = ShaderTarget::GDShader,
+      shader_type : ShaderType = ShaderType::Spatial,
+      color_mode : ColorMode = ColorMode::Auto,
+    )
+      configure_target(target, shader_type, color_mode)
     end
 
-    def configure_target(target : ShaderTarget, shader_type : ShaderType = ShaderType::Spatial) : Void
+    def configure_target(
+      target : ShaderTarget,
+      shader_type : ShaderType = ShaderType::Spatial,
+      color_mode : ColorMode = ColorMode::Auto,
+    ) : Void
       @constants["TARGET"] = Crystal::StringLiteral.new(target.to_target_keyword)
       @constants["SHADER_TYPE"] = Crystal::StringLiteral.new(shader_type.to_gdshader_keyword)
       @constants["IS_GLSL"] = Crystal::BoolLiteral.new(target == ShaderTarget::GLSL)
       @constants["IS_GDSHADER"] = Crystal::BoolLiteral.new(target.gdshader_like?)
       @constants["IS_GDSHADERINC"] = Crystal::BoolLiteral.new(target == ShaderTarget::GDShaderInc)
+      cm_node = Crystal::StringLiteral.new(color_mode.to_keyword)
+      @constants["COLOR_MODE"] = cm_node
+      @constants["IS_AUTO_COLOR_MODE"] = Crystal::BoolLiteral.new(color_mode == ColorMode::Auto)
+      @constants["IS_LINEAR_COLOR_MODE"] = Crystal::BoolLiteral.new(color_mode == ColorMode::Linear)
+      @constants["IS_SRGB_COLOR_MODE"] = Crystal::BoolLiteral.new(color_mode == ColorMode::Srgb)
+      register_feature("color_mode", cm_node)
     end
 
     # Register a compile-time constant for macro evaluation

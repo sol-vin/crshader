@@ -83,35 +83,68 @@ module CrShader
     private def process_screen_effect(call : Crystal::Call, parser : DslParser) : Void
       prog = parser.program
       mode = "canvas"
+      explicit_mode = false
       wants_depth = false
+      wants_screen = true
+      screen_filter = "linear_mipmap"
+      depth_filter = "nearest"
+      blend_mode : String? = nil
+      depth_draw = "never"
 
       if first = call.args.first?
         mode = ident_str(first).downcase
+        explicit_mode = true
       end
 
       call.named_args.try &.each do |narg|
         case narg.name
         when "mode"
           mode = ident_str(narg.value).downcase
+          explicit_mode = true
         when "depth", "needs_depth"
           wants_depth = (narg.value.to_s == "true")
+        when "screen", "needs_screen"
+          wants_screen = (narg.value.to_s != "false")
+        when "filter", "screen_filter"
+          screen_filter = ident_str(narg.value).downcase
+        when "depth_filter"
+          depth_filter = ident_str(narg.value).downcase
+        when "blend"
+          blend_mode = ident_str(narg.value).downcase
+        when "depth_draw"
+          depth_draw = ident_str(narg.value).downcase
         end
       end
 
-      is_spatial = (mode == "spatial" || mode == "3d" || wants_depth)
+      is_spatial = (mode == "spatial" || mode == "3d" || (!explicit_mode && wants_depth))
       if is_spatial
         prog.shader_type = ShaderType::Spatial
-        ["unshaded", "cull_disabled", "depth_test_disabled", "fog_disabled"].each { |rm| add_render_mode(prog, rm) }
+        [
+          "unshaded",
+          "cull_disabled",
+          "depth_test_disabled",
+          "depth_draw_#{depth_draw}",
+          "fog_disabled",
+          "shadows_disabled",
+          "ambient_light_disabled",
+        ].each { |rm| add_render_mode(prog, rm) }
+        if bm = blend_mode
+          add_render_mode(prog, "blend_#{bm}")
+        end
       else
         prog.shader_type = ShaderType::CanvasItem
         add_render_mode(prog, "unshaded")
+        if bm = blend_mode
+          canvas_bm = (bm == "premul_alpha") ? "premult_alpha" : bm
+          add_render_mode(prog, "blend_#{canvas_bm}")
+        end
       end
 
-      unless prog.uniforms.any? { |u| u.name == "screen_texture" }
+      if wants_screen && !prog.uniforms.any? { |u| u.name == "screen_texture" }
         prog.uniforms << UniformDecl.new(
           name: "screen_texture",
           type_name: "Sampler2D",
-          hints: ["hint_screen_texture", "repeat_disable", "filter_linear_mipmap"]
+          hints: ["hint_screen_texture", "repeat_disable", "filter_#{screen_filter}"]
         )
       end
 
@@ -119,12 +152,13 @@ module CrShader
         prog.uniforms << UniformDecl.new(
           name: "depth_texture",
           type_name: "Sampler2D",
-          hints: ["hint_depth_texture", "repeat_disable", "filter_nearest"]
+          hints: ["hint_depth_texture", "repeat_disable", "filter_#{depth_filter}"]
         )
       end
 
       if is_spatial && !prog.functions.has_key?("vertex")
-        v_exprs = parse_statements("builtin_POSITION = vec4(VERTEX.xy, 1.0, 1.0)")
+        # z = 0.0 sits strictly inside both Reverse-Z [0..1] (Vulkan/D3D12) and OpenGL/WebGL2 [-1..1] NDC clip volumes
+        v_exprs = parse_statements("builtin_POSITION = vec4(VERTEX.xy, 0.0, 1.0)")
         prog.functions["vertex"] = Crystal::Def.new("vertex", body: Crystal::Expressions.new(v_exprs))
       end
 
@@ -135,7 +169,15 @@ module CrShader
       body_stmts = extract_and_hoist(blk.try(&.body), parser)
       prog.pixel_stage_vars = {uv_var, color_var}
 
-      frag_exprs = parse_statements("#{uv_var} = SCREEN_UV\n#{color_var} = texture(screen_texture, #{uv_var})")
+      sample_expr = if !wants_screen
+                      "vec4(0.0, 0.0, 0.0, 1.0)"
+                    elsif screen_filter == "nearest" || screen_filter == "linear"
+                      "textureLod(screen_texture, #{uv_var}, 0.0)"
+                    else
+                      "texture(screen_texture, #{uv_var})"
+                    end
+
+      frag_exprs = parse_statements("#{uv_var} = SCREEN_UV\n#{color_var} = #{sample_expr}")
       frag_exprs.concat(bind_trailing_value(body_stmts, color_var))
 
       if is_spatial

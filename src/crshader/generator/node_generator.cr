@@ -194,17 +194,34 @@ module CrShader
       setup_screenspace_mesh
     end
 
+    def _process(_delta : Float64) : Void
+      sync_to_viewport_camera
+    end
+
     def setup_screenspace_mesh : Void
       curr_mesh = call_obj("get_mesh")
       if curr_mesh.nil? || curr_mesh.pointer.null?
         quad = Godot.create(Godot::QuadMesh)
         if quad
           quad.call("set_size", Vector2.new(2.0_f32, 2.0_f32))
+          quad.call("set_flip_faces", true)
           call("set_mesh", quad)
         end
       end
       call("set_extra_cull_margin", 16384.0_f32)
+      call("set_cast_shadows_setting", 0_i64)
+      call("set_gi_mode", 0_i64)
       apply_parameters
+      sync_to_viewport_camera
+    end
+
+    def sync_to_viewport_camera : Void
+      return unless call_bool("is_inside_tree")
+      vp = call_obj("get_viewport")
+      return if vp.nil? || vp.pointer.null?
+      cam = vp.call_obj("get_camera_3d")
+      return if cam.nil? || cam.pointer.null?
+      call("set_global_transform", cam.as(Godot::Node3D).global_transform)
     end
 LIFECYCLE
     end

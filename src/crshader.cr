@@ -30,6 +30,7 @@ module CrShader
 
     def run(args)
       target_override : ShaderTarget? = nil
+      color_mode_override : ColorMode? = nil
       output_path : String? = nil
       watch_mode = false
       verbose = false
@@ -128,6 +129,13 @@ module CrShader
             k, v = parse_define_arg(kv)
             defines[k] = v unless k.empty?
           end
+          parser.on("-C MODE", "--color-mode MODE", "Color conversion mode: auto, linear, or srgb (default: auto)") do |cm|
+            color_mode_override = ColorMode.from_string?(cm)
+            unless color_mode_override
+              STDERR.puts "Error: invalid color mode '#{cm}'. Choose 'auto', 'linear', or 'srgb'."
+              exit 1
+            end
+          end
           parser.on("-r", "--release", "Strip debug `inspect` probes and `debug_view` uniform for zero-cost release") { release_mode = true }
           parser.on("-O", "--optimize-names", "Optimize and minify local variable names") { optimize_names = true }
           parser.on("-V", "--verbose", "Enable verbose output") { verbose = true }
@@ -147,7 +155,8 @@ module CrShader
           verbose: verbose,
           optimize_names: optimize_names,
           feature_overrides: defines,
-          strip_debug_inspects: release_mode
+          strip_debug_inspects: release_mode,
+          color_mode: color_mode_override
         )
         expanded_files = [] of String
         input_files.each do |f|
@@ -210,6 +219,13 @@ module CrShader
             k, v = parse_define_arg(kv)
             defines[k] = v unless k.empty?
           end
+          opts.on("-C MODE", "--color-mode MODE", "Color conversion mode: auto, linear, or srgb") do |cm|
+            color_mode_override = ColorMode.from_string?(cm)
+            unless color_mode_override
+              STDERR.puts "Error: invalid color mode '#{cm}'. Choose 'auto', 'linear', or 'srgb'."
+              exit 1
+            end
+          end
           opts.on("-r", "--release", "Strip debug `inspect` probes for production builds") { release_mode = true }
           opts.on("-h", "--help", "Show help") { puts opts; exit 0 }
           opts.unknown_args { |unknown| bundle_target = unknown.first? }
@@ -219,13 +235,14 @@ module CrShader
           compiler = Compiler.new(
             target_override: target_override,
             feature_overrides: defines,
-            strip_debug_inspects: release_mode
+            strip_debug_inspects: release_mode,
+            color_mode: color_mode_override
           )
           final_out = output_path || default_output_for(target_arg, target_override)
           compiler.compile_file(target_arg, final_out)
           puts "✔ Bundled #{target_arg} -> #{final_out}"
         else
-          bundle_project(target_arg, release_mode: release_mode, defines: defines)
+          bundle_project(target_arg, release_mode: release_mode, defines: defines, color_mode: color_mode_override)
         end
         return
       when "matrix"
@@ -375,6 +392,7 @@ module CrShader
       project_dir : String,
       release_mode : Bool = false,
       defines : Hash(String, FeatureValue) = {} of String => FeatureValue,
+      color_mode : ColorMode? = nil,
     )
       unless Dir.exists?(project_dir)
         STDERR.puts "Error: project directory not found: #{project_dir}"
@@ -386,7 +404,7 @@ module CrShader
         norm.includes?("/.godot/") || norm.includes?("/lib/") || norm.includes?("/bin/") || norm.includes?("/dist/")
       end
 
-      compiler = Compiler.new(feature_overrides: defines, strip_debug_inspects: release_mode)
+      compiler = Compiler.new(feature_overrides: defines, strip_debug_inspects: release_mode, color_mode: color_mode)
       compiled_count = 0
       node_count = 0
 

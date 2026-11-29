@@ -31,6 +31,34 @@ module CrShader
     end
   end
 
+  enum ColorMode
+    Auto
+    Linear
+    Srgb
+
+    def to_keyword : String
+      case self
+      when Auto   then "auto"
+      when Linear then "linear"
+      when Srgb   then "srgb"
+      else             "auto"
+      end
+    end
+
+    def self.from_string?(str : String) : ColorMode?
+      case str.strip.downcase
+      when "auto", "default", "runtime", "output_is_srgb"
+        Auto
+      when "linear", "forward_plus", "mobile", "vulkan", "rd"
+        Linear
+      when "srgb", "compatibility", "gl_compatibility", "webgl", "webgl2", "gles3"
+        Srgb
+      else
+        nil
+      end
+    end
+  end
+
   enum ShaderType
     Spatial
     CanvasItem

@@ -24,7 +24,7 @@ describe "Intent Archetypes, Fluent Chains, Artist Stdlib & Visual Inspector" do
     spatial_screen.should contain("depth_test_disabled")
     spatial_screen.should contain("hint_screen_texture")
     spatial_screen.should contain("hint_depth_texture")
-    spatial_screen.should contain("POSITION = vec4(VERTEX.xy, 1.0, 1.0);")
+    spatial_screen.should contain("POSITION = vec4(VERTEX.xy, 0.0, 1.0);")
     spatial_screen.should contain("ALBEDO = color.rgb;")
 
     ui_code = CrShader.compile(<<-CR)
