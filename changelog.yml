@@ -23,9 +23,99 @@ settings:
       title: "\U0001F6E0️ Chores & Tooling"
       bullet: •
 releases:
-- version: 0.1.77
+- version: 0.1.79
   date: "2026-12-02"
   status: active
+  entries:
+  - type: chore
+    description: lock lapis v0.6.0 on 4.8-rc1
+    bullet: •
+    badge: '[DEPS]'
+    hash: 9d66eab
+    author: Ian Rash
+  - type: feat
+    description: add ColorMode compiler flag/stdlib and ScreenQuad spatial screen_effect
+      support
+    bullet: ✦
+    hash: 11c0b80
+    author: Ian Rash
+  - type: feat
+    description: merge wasm-color-screenquad and add Android & WebAssembly GDExtension,
+      export, Makefile, and CI/Release targets
+    bullet: ✦
+    badge: '[ANDROID,WEB,CI]'
+    hash: a431efc
+    author: Ian Rash
+  - type: chore
+    description: lock lapis 4.8-rc1 (v0.6.41) and fix multiplatform CI/Release Lapis
+      CLI build
+    bullet: •
+    badge: '[CI,DEPS]'
+    hash: 4b882d5
+    author: Ian Rash
+  - type: chore
+    description: lock lapis 4.8-rc1 (0.6.34 at 51b40b24)
+    bullet: •
+    badge: '[DEPS]'
+    hash: 76a7019
+    author: Ian Rash
+  - type: chore
+    description: lock lapis 4.8-rc1 (0.6.35 at 44068441)
+    bullet: •
+    badge: '[DEPS]'
+    hash: cb7d889
+    author: Ian Rash
+  - type: chore
+    description: lock lapis 4.8-rc1 (0.6.36 at 188a11bf)
+    bullet: •
+    badge: '[DEPS]'
+    hash: 617a621
+    author: Ian Rash
+- version: 0.1.78
+  date: "2026-12-02"
+  status: released
+  entries:
+  - type: chore
+    description: lock lapis v0.6.0 on 4.8-rc1
+    bullet: •
+    badge: '[DEPS]'
+    hash: 9d66eab
+    author: Ian Rash
+  - type: feat
+    description: add ColorMode compiler flag/stdlib and ScreenQuad spatial screen_effect
+      support
+    bullet: ✦
+    hash: 11c0b80
+    author: Ian Rash
+  - type: feat
+    description: merge wasm-color-screenquad and add Android & WebAssembly GDExtension,
+      export, Makefile, and CI/Release targets
+    bullet: ✦
+    badge: '[ANDROID,WEB,CI]'
+    hash: a431efc
+    author: Ian Rash
+  - type: chore
+    description: lock lapis 4.8-rc1 (v0.6.41) and fix multiplatform CI/Release Lapis
+      CLI build
+    bullet: •
+    badge: '[CI,DEPS]'
+    hash: 4b882d5
+    author: Ian Rash
+  - type: chore
+    description: lock lapis 4.8-rc1 (0.6.34 at 51b40b24)
+    bullet: •
+    badge: '[DEPS]'
+    hash: 76a7019
+    author: Ian Rash
+  - type: chore
+    description: lock lapis 4.8-rc1 (0.6.35 at 44068441)
+    bullet: •
+    badge: '[DEPS]'
+    hash: cb7d889
+    author: Ian Rash
+- version: 0.1.77
+  date: "2026-12-02"
+  status: released
   entries:
   - type: chore
     description: lock lapis v0.6.0 on 4.8-rc1
