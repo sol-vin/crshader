@@ -23,9 +23,32 @@ settings:
       title: "\U0001F6E0️ Chores & Tooling"
       bullet: •
 releases:
-- version: 0.1.74
+- version: 0.1.75
   date: "2026-12-02"
   status: active
+  entries:
+  - type: chore
+    description: lock lapis v0.6.0 on 4.8-rc1
+    bullet: •
+    badge: '[DEPS]'
+    hash: 9d66eab
+    author: Ian Rash
+  - type: feat
+    description: add ColorMode compiler flag/stdlib and ScreenQuad spatial screen_effect
+      support
+    bullet: ✦
+    hash: 11c0b80
+    author: Ian Rash
+  - type: feat
+    description: merge wasm-color-screenquad and add Android & WebAssembly GDExtension,
+      export, Makefile, and CI/Release targets
+    bullet: ✦
+    badge: '[ANDROID,WEB,CI]'
+    hash: a431efc
+    author: Ian Rash
+- version: 0.1.74
+  date: "2026-12-02"
+  status: released
   entries:
   - type: chore
     description: lock lapis v0.6.0 on 4.8-rc1

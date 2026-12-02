@@ -149,7 +149,7 @@ GDSCRIPT
       @shader_rid = shader_rid
       @owns_shader_rid = owned
       if dev = @rd
-        @pipeline_rid = dev.compute_pipeline_create(shader_rid, Pointer(Void).null)
+        @pipeline_rid = dev.compute_pipeline_create(shader_rid)
         mark_set_dirty(0)
         @set_bindings.each_key { |s| mark_set_dirty(s) }
       end
