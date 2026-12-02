@@ -5,6 +5,8 @@ bin/*
 !bin/.gdignore
 addons/*/bin/*
 !addons/*/bin/.gdignore
+addons/crystal_integration/
+**/.lapis_build_*.json
 dist/
 crash_dump*
 

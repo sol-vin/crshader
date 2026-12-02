@@ -1,4 +1,12 @@
 # CARBON CHANGELOG
+## [0.1.74] - 2026-12-02
+### ✨ Features & Improvements
+- ✦ add ColorMode compiler flag/stdlib and ScreenQuad spatial screen_effect support ([`11c0b80`](https://github.com/sol-vin/crshader/commit/11c0b80))
+
+### 🛠️ Chores & Tooling
+- • **[DEPS]** lock lapis v0.6.0 on 4.8-rc1 ([`9d66eab`](https://github.com/sol-vin/crshader/commit/9d66eab))
+
+---
 ## [0.1.73] - 2026-11-28
 ### 🛠️ Chores & Tooling
 - • **[DEPS]** lock lapis v0.6.0 on 4.8-rc1 ([`9d66eab`](https://github.com/sol-vin/crshader/commit/9d66eab))
