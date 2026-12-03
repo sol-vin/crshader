@@ -327,18 +327,38 @@ module CrShader
           @program.includes << inc_path unless @program.includes.includes?(inc_path)
           GdshaderincReader.import_signatures(inc_path, @program, @filename)
         end
-      when "define"
+      when "define", "pp_define"
         if arg = node.args.first?
           def_name = node_to_string_or_sym(arg)
           val_str = node.args[1]?.try { |a| node_to_string_or_sym(a) }
           directive = val_str ? "#define #{def_name} #{val_str}" : "#define #{def_name}"
           @program.preprocessor_lines << directive
         end
-      when "undefine", "undef"
+      when "undefine", "undef", "pp_undef"
         if arg = node.args.first?
           def_name = node_to_string_or_sym(arg)
           @program.preprocessor_lines << "#undef #{def_name}"
         end
+      when "pp_if"
+        if arg = node.args.first?
+          @program.preprocessor_lines << "#if #{node_to_string_or_sym(arg)}"
+        end
+      when "pp_elif"
+        if arg = node.args.first?
+          @program.preprocessor_lines << "#elif #{node_to_string_or_sym(arg)}"
+        end
+      when "pp_else"
+        @program.preprocessor_lines << "#else"
+      when "pp_ifdef"
+        if arg = node.args.first?
+          @program.preprocessor_lines << "#ifdef #{node_to_string_or_sym(arg)}"
+        end
+      when "pp_ifndef"
+        if arg = node.args.first?
+          @program.preprocessor_lines << "#ifndef #{node_to_string_or_sym(arg)}"
+        end
+      when "pp_endif"
+        @program.preprocessor_lines << "#endif"
       when "pragma"
         if arg = node.args.first?
           pname = node_to_string_or_sym(arg)
@@ -471,17 +491,17 @@ module CrShader
         else
           val_node = narg.value
           fval : FeatureValue = case val_node
-                                when Crystal::BoolLiteral
-                                  val_node.value
-                                when Crystal::NumberLiteral
-                                  val_node.value.to_i? || 0
-                                when Crystal::SymbolLiteral
-                                  val_node.value
-                                when Crystal::StringLiteral
-                                  val_node.value
-                                else
-                                  node_to_string_or_sym(val_node)
-                                end
+          when Crystal::BoolLiteral
+            val_node.value
+          when Crystal::NumberLiteral
+            val_node.value.to_i? || 0
+          when Crystal::SymbolLiteral
+            val_node.value
+          when Crystal::StringLiteral
+            val_node.value
+          else
+            node_to_string_or_sym(val_node)
+          end
           feats[narg.name] = fval
         end
       end

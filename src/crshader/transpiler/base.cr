@@ -18,6 +18,54 @@ module CrShader
     property current_return_type : String? = nil
     property in_function_return : Bool = false
 
+    private class PpScopeFrame
+      property base_vars : Hash(String, String)
+      property base_scopes : Array(Set(String))
+      property branch_vars : Array(Hash(String, String))
+      property branch_scopes : Array(Set(String))
+      property has_else : Bool
+
+      def initialize(@base_vars : Hash(String, String), @base_scopes : Array(Set(String)))
+        @branch_vars = [] of Hash(String, String)
+        @branch_scopes = [] of Set(String)
+        @has_else = false
+      end
+    end
+
+    @pp_scope_stack : Array(PpScopeFrame) = [] of PpScopeFrame
+
+    PREPROCESSOR_CALL_NAMES = Set{
+      "pp_if", "pp_elif", "pp_else", "pp_ifdef", "pp_ifndef", "pp_endif", "pp_define", "pp_undef",
+    }
+
+    protected def preprocessor_call?(node : Crystal::ASTNode) : Bool
+      node.is_a?(Crystal::Call) && node.obj.nil? && node.block.nil? && PREPROCESSOR_CALL_NAMES.includes?(node.name)
+    end
+
+    private def extract_pp_arg(arg : Crystal::ASTNode?) : String
+      case arg
+      when nil
+        ""
+      when Crystal::StringLiteral
+        arg.value
+      when Crystal::SymbolLiteral
+        arg.value
+      else
+        String.build do |s|
+          saved_io = @io
+          saved_expr = @in_expression
+          @io = s
+          @in_expression = true
+          begin
+            arg.accept(self)
+          ensure
+            @io = saved_io
+            @in_expression = saved_expr
+          end
+        end
+      end
+    end
+
     def emit_indent
       @io << ("\t" * @indent_level)
     end
@@ -37,7 +85,7 @@ module CrShader
         last_idx = node.expressions.size - 1
         node.expressions.each_with_index do |child, idx|
           next if child.is_a?(Crystal::Nop)
-          emit_indent
+          emit_indent unless preprocessor_call?(child)
           is_last = (idx == last_idx)
           should_return = is_function_body && is_last && @current_return_type && @current_return_type != "void" && can_auto_return?(child)
           if is_function_body && is_last && @current_return_type && @current_return_type != "void"
@@ -55,7 +103,7 @@ module CrShader
           end
         end
       elsif !node.is_a?(Crystal::Nop)
-        emit_indent
+        emit_indent unless preprocessor_call?(node)
         should_return = is_function_body && @current_return_type && @current_return_type != "void" && can_auto_return?(node)
         if is_function_body && @current_return_type && @current_return_type != "void"
           if node.is_a?(Crystal::Case) || node.is_a?(Crystal::If)
@@ -74,6 +122,7 @@ module CrShader
     end
 
     private def can_auto_return?(node : Crystal::ASTNode) : Bool
+      return false if preprocessor_call?(node)
       case node
       when Crystal::Return, Crystal::Assign, Crystal::OpAssign, Crystal::If, Crystal::While, Crystal::Until, Crystal::Case
         false
@@ -1187,6 +1236,71 @@ module CrShader
                     when "discard"
                       @io << "discard"
                       return
+                    when "pp_if"
+                      @pp_scope_stack << PpScopeFrame.new(@symbol_table.current_scope_vars.dup, @symbol_table.scope_stack.map(&.dup))
+                      @io << "#if " << extract_pp_arg(node.args[0]?)
+                      return
+                    when "pp_ifdef"
+                      @pp_scope_stack << PpScopeFrame.new(@symbol_table.current_scope_vars.dup, @symbol_table.scope_stack.map(&.dup))
+                      @io << "#ifdef " << extract_pp_arg(node.args[0]?)
+                      return
+                    when "pp_ifndef"
+                      @pp_scope_stack << PpScopeFrame.new(@symbol_table.current_scope_vars.dup, @symbol_table.scope_stack.map(&.dup))
+                      @io << "#ifndef " << extract_pp_arg(node.args[0]?)
+                      return
+                    when "pp_elif"
+                      if top = @pp_scope_stack.last?
+                        top.branch_vars << @symbol_table.current_scope_vars.dup
+                        top.branch_scopes << @symbol_table.scope_stack.last.dup
+                        @symbol_table.current_scope_vars = top.base_vars.dup
+                        @symbol_table.scope_stack = top.base_scopes.map(&.dup)
+                      end
+                      @io << "#elif " << extract_pp_arg(node.args[0]?)
+                      return
+                    when "pp_else"
+                      if top = @pp_scope_stack.last?
+                        top.branch_vars << @symbol_table.current_scope_vars.dup
+                        top.branch_scopes << @symbol_table.scope_stack.last.dup
+                        top.has_else = true
+                        @symbol_table.current_scope_vars = top.base_vars.dup
+                        @symbol_table.scope_stack = top.base_scopes.map(&.dup)
+                      end
+                      @io << "#else"
+                      return
+                    when "pp_endif"
+                      if top = @pp_scope_stack.pop?
+                        top.branch_vars << @symbol_table.current_scope_vars.dup
+                        top.branch_scopes << @symbol_table.scope_stack.last.dup
+                        merged_vars = top.base_vars.dup
+                        merged_scopes = top.base_scopes.map(&.dup)
+                        if top.has_else && !top.branch_vars.empty? && !top.branch_scopes.empty?
+                          top.branch_vars.first.each do |k, v|
+                            if top.branch_vars.all?(&.has_key?(k))
+                              merged_vars[k] = v
+                            end
+                          end
+                          top.branch_scopes.first.each do |k|
+                            if top.branch_scopes.all?(&.includes?(k))
+                              merged_scopes.last.add(k)
+                            end
+                          end
+                        end
+                        @symbol_table.current_scope_vars = merged_vars
+                        @symbol_table.scope_stack = merged_scopes
+                      end
+                      @io << "#endif"
+                      return
+                    when "pp_define"
+                      sym = extract_pp_arg(node.args[0]?)
+                      if val_node = node.args[1]?
+                        @io << "#define " << sym << " " << extract_pp_arg(val_node)
+                      else
+                        @io << "#define " << sym
+                      end
+                      return
+                    when "pp_undef"
+                      @io << "#undef " << extract_pp_arg(node.args[0]?)
+                      return
                     else
                       @symbol_table.referenced_functions.add(name)
                       name
@@ -1212,6 +1326,7 @@ module CrShader
     end
 
     private def needs_semicolon?(node : Crystal::ASTNode) : Bool
+      return false if preprocessor_call?(node)
       case node
       when Crystal::If, Crystal::Unless, Crystal::While, Crystal::Until, Crystal::Def, Crystal::Case
         false

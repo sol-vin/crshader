@@ -43,6 +43,7 @@ module CrShader
       "uniform", "property", "sampler", "instance_uniform", "global_uniform",
       "varying", "flat_varying", "smooth_varying", "const", "constant_decl",
       "include", "gd_include", "define", "undefine", "undef", "pragma", "default_precision", "precision",
+      "pp_if", "pp_elif", "pp_else", "pp_ifdef", "pp_ifndef", "pp_endif", "pp_define", "pp_undef",
       "feature", "when_feature", "unless_feature", "shader_trait", "use_trait", "gradient", "curve", "inspect",
       "buffer", "storage_buffer", "push_constant", "push_constants", "shared", "image2d", "storage_image",
       "local_size", "require", "group", "uniform_group", "subgroup", "uniform_subgroup", "field", "record",

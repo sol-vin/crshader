@@ -357,7 +357,7 @@ LIFECYCLE
       end
       if access_scene
         io.puts "        if !scene_data.pointer.null?"
-        io.puts "          now_u = Time.monotonic.total_microseconds.to_i64"
+        io.puts "          now_u = CRShaderCompositorEffect.monotonic_usec"
         io.puts "          @start_ticks_usec = now_u if @start_ticks_usec == 0_i64"
         io.puts "          elapsed = ((now_u - @start_ticks_usec).to_f64 / 1_000_000.0).to_f32"
         io.puts "          sbytes = CRShaderCompositorEffect.build_scene_ubo_bytes(scene_data, view, size, elapsed)"

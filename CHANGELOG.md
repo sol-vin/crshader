@@ -1,4 +1,17 @@
 # CARBON CHANGELOG
+## [0.1.80] - 2026-12-02
+### ✨ Features & Improvements
+- ✦ add ColorMode compiler flag/stdlib and ScreenQuad spatial screen_effect support ([`11c0b80`](https://github.com/sol-vin/crshader/commit/11c0b80))
+- ✦ **[ANDROID,WEB,CI]** merge wasm-color-screenquad and add Android & WebAssembly GDExtension, export, Makefile, and CI/Release targets ([`a431efc`](https://github.com/sol-vin/crshader/commit/a431efc))
+
+### 🛠️ Chores & Tooling
+- • **[DEPS]** lock lapis v0.6.0 on 4.8-rc1 ([`9d66eab`](https://github.com/sol-vin/crshader/commit/9d66eab))
+- • **[CI,DEPS]** lock lapis 4.8-rc1 (v0.6.41) and fix multiplatform CI/Release Lapis CLI build ([`4b882d5`](https://github.com/sol-vin/crshader/commit/4b882d5))
+- • **[DEPS]** lock lapis 4.8-rc1 (0.6.34 at 51b40b24) ([`76a7019`](https://github.com/sol-vin/crshader/commit/76a7019))
+- • **[DEPS]** lock lapis 4.8-rc1 (0.6.35 at 44068441) ([`cb7d889`](https://github.com/sol-vin/crshader/commit/cb7d889))
+- • **[DEPS,CI]** update lapis to 4.8-rc1 (v0.6.45 / 26befebb) and optimize Linux CI/Release ([`ba7f889`](https://github.com/sol-vin/crshader/commit/ba7f889))
+
+---
 ## [0.1.79] - 2026-12-02
 ### ✨ Features & Improvements
 - ✦ add ColorMode compiler flag/stdlib and ScreenQuad spatial screen_effect support ([`11c0b80`](https://github.com/sol-vin/crshader/commit/11c0b80))

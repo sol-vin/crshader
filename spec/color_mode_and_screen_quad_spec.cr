@@ -106,4 +106,51 @@ describe "CrShader ColorMode & ScreenQuad" do
     node_code.should contain("16384.0_f32")
     node_code.should contain("sync_to_viewport_camera")
   end
+
+  it "lowers pp_if / pp_elif / pp_else / pp_ifdef / pp_ifndef / pp_endif without trailing semicolons" do
+    shader = <<-CR
+      shader_type :spatial
+      uniform albedo_color : Color = Color.new(1.0, 1.0, 1.0, 1.0), hint: :source_color
+
+      def fragment
+        srgb = vec3(0.0)
+        pp_if("CURRENT_RENDERER == RENDERER_COMPATIBILITY")
+        branch_tmp = albedo_color.rgb
+        srgb = clamp(branch_tmp, vec3(0.0), vec3(1.0))
+        pp_elif("CURRENT_RENDERER == RENDERER_MOBILE")
+        branch_tmp = working_to_srgb(albedo_color.rgb)
+        srgb = branch_tmp
+        pp_else()
+        branch_tmp = working_to_srgb(albedo_color.rgb)
+        srgb = branch_tmp
+        pp_endif()
+
+        pp_ifdef(:EXTRA_TINT)
+        srgb = srgb * 0.5
+        pp_endif()
+
+        pp_ifndef("DISABLE_EMISSION")
+        EMISSION = srgb
+        pp_endif()
+
+        ALBEDO = srgb
+      end
+    CR
+
+    code = CrShader::Compiler.new.compile(shader)
+    code.should_not contain("pp_if")
+    code.should_not contain("pp_elif")
+    code.should_not contain("pp_else")
+    code.should_not contain("pp_ifdef")
+    code.should_not contain("pp_ifndef")
+    code.should_not contain("pp_endif")
+    code.should contain("\n#if CURRENT_RENDERER == RENDERER_COMPATIBILITY\n")
+    code.should contain("\n#elif CURRENT_RENDERER == RENDERER_MOBILE\n")
+    code.should contain("\n#else\n")
+    code.should contain("\n#ifdef EXTRA_TINT\n")
+    code.should contain("\n#ifndef DISABLE_EMISSION\n")
+    code.should contain("\n#endif\n")
+    # Mutually exclusive preprocessor branches must each declare branch_tmp
+    code.scan("vec3 branch_tmp = ").size.should eq(3)
+  end
 end

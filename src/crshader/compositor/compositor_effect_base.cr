@@ -49,6 +49,13 @@ module CrShader
     @shader_dirty : Bool = true
     @start_ticks_usec : Int64 = 0_i64
 
+    @@monotonic_origin : ::Time::Instant = ::Time.instant
+
+    # Monotonic microsecond clock based on ::Time.instant (always >= 1_i64)
+    def self.monotonic_usec : Int64
+      1_i64 + (::Time.instant - @@monotonic_origin).total_microseconds.to_i64
+    end
+
     def self.new(pointer : Void* = Pointer(Void).null) : self
       inst = allocate
       inst.initialize(pointer)
@@ -427,7 +434,7 @@ module CrShader
     end
 
     private def pack_scene_data_bytes(scene_data : Godot::RenderSceneData, view : Int64, size : Vector2i) : Bytes
-      now_usec = Time.monotonic.total_microseconds.to_i64
+      now_usec = CRShaderCompositorEffect.monotonic_usec
       @start_ticks_usec = now_usec if @start_ticks_usec == 0_i64
       elapsed = ((now_usec - @start_ticks_usec).to_f64 / 1_000_000.0).to_f32
       self.class.build_scene_ubo_bytes(scene_data, view, size, elapsed)
