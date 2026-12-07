@@ -1,4 +1,6 @@
 # CARBON CHANGELOG
+## [0.1.81] - 2026-12-07
+---
 ## [0.1.80] - 2026-12-02
 ### ✨ Features & Improvements
 - ✦ add ColorMode compiler flag/stdlib and ScreenQuad spatial screen_effect support ([`11c0b80`](https://github.com/sol-vin/crshader/commit/11c0b80))
