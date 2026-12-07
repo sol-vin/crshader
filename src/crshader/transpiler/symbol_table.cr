@@ -311,13 +311,27 @@ module CrShader
       @scope_stack.last.add(name)
     end
 
+    CANVAS_ITEM_BUILTIN_TYPES = {
+      "VERTEX"       => "vec2",
+      "LIGHT_VERTEX" => "vec3",
+    }
+
+    SKY_BUILTIN_TYPES = {
+      "COLOR" => "vec3",
+    }
+
     def lookup_type(name : String) : String?
       @current_scope_vars[name]? ||
         @global_symbols[name]? ||
         (if @target.gdshader_like?
-          GDSHADER_BUILTINS[name]? || (if alias_name = GDSHADER_ALIASES[name]?
-            GDSHADER_BUILTINS[alias_name]?
-          end)
+          resolved = GDSHADER_ALIASES[name]? || name
+          if @shader_type == ShaderType::CanvasItem && (ci_t = CANVAS_ITEM_BUILTIN_TYPES[resolved]?)
+            ci_t
+          elsif @shader_type == ShaderType::Sky && (sky_t = SKY_BUILTIN_TYPES[resolved]?)
+            sky_t
+          else
+            GDSHADER_BUILTINS[resolved]?
+          end
         else
           GLSL_BUILTINS[name]?
         end)

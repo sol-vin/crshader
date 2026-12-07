@@ -1,6 +1,7 @@
 require "compiler/crystal/syntax"
 require "./outline"
 require "./artist_libs"
+require "./liquid2d"
 require "./traits"
 
 module CrShader
@@ -409,6 +410,7 @@ module CrShader
       "lighting"             => LIGHTING_LIB,
       "sdf"                  => SDF_LIB,
       "sdf2d"                => SDF2D_LIB,
+      "liquid2d"             => LIQUID2D_LIB,
       "blend"                => BLEND_LIB,
       "easing"               => EASING_LIB,
       "uv"                   => UV_LIB,

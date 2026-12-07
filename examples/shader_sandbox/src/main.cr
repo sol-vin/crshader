@@ -325,6 +325,7 @@ node CrShaderSandboxApp < Control do
           "Compute Kernel",
           "Stylized Toon PBR",
           "Require (std/sdf2d)",
+          "Require (std/liquid2d)",
           "Require (std/blend)",
           "Require (std/easing)",
           "Require (std/dither)",
@@ -488,6 +489,8 @@ node CrShaderSandboxApp < Control do
                        "inspect :uv_check, UV\n"
                      when "Require (std/sdf2d)"
                        "require \"std/sdf2d\"\n"
+                     when "Require (std/liquid2d)"
+                       "require \"std/liquid2d\"\n"
                      when "Require (std/blend)"
                        "require \"std/blend\"\n"
                      when "Require (std/easing)"

@@ -7,6 +7,8 @@ require "./compositor/compositor_effect_base"
 require "./editor/shader_studio"
 require "./editor/shader_editor_integration"
 require "./editor/variable_array_control"
+require "./liquid/liquid_physics_core"
+require "./liquid/liquid_controller_dsl"
 
 # =============================================================================
 # CRShaderPlugin - Godot 4.8 EditorPlugin & Shader Editor Tab Integration

@@ -398,6 +398,14 @@ node CrShaderViewerApp < Node3D do
       "progress", "corner_radius", "border_width", "glow_strength"
     ),
     ShaderPreset.new(
+      "Half-Life 2D Liquid HUD Orb",
+      "res://shaders/halflife_liquid_orb_2d.gdshader",
+      PipelineMode::ScreenSpace,
+      "2D & Post-Processing",
+      "Gravity-compensated 2D liquid orb with elliptical top cap, Oklab ingredient swirl, open-mouth middle layer, and per-layer opacities.",
+      "fill_amount", "mouth_open", "mix_progress", "agitation"
+    ),
+    ShaderPreset.new(
       "Fused Single-Pass Post Stack",
       "res://shaders/fused_post_stack.gdshader",
       PipelineMode::ScreenSpace,
@@ -488,7 +496,7 @@ node CrShaderViewerApp < Node3D do
     # Setup Category Option
     if cat_opt = @category_option
       cat_opt.call("clear")
-      categories = ["All", "Spatial Materials", "Screen Space", "Compositor Passes", "Compute Simulation"]
+      categories = ["All", "Spatial Materials", "2D & Post-Processing", "Screen Space", "Compositor Passes", "Compute Simulation"]
       categories.each_with_index do |cat, idx|
         cat_opt.call("add_item", cat, idx)
       end
@@ -954,10 +962,36 @@ node CrShaderViewerApp < Node3D do
     mat.call("set_shader", shader)
     @active_material = mat
 
+    if path.includes?("halflife_liquid_orb_2d")
+      bind_potion_orb_textures(mat, res_loader)
+    end
+
     @post_process_rect.try &.call("set_material", mat)
     Godot.print("[CRShaderViewer] Applied Post-Process Shader: #{path}")
   rescue ex
     Godot.print("[CRShaderViewer] Error applying post-process #{path}: #{ex.message}")
+  end
+
+  def bind_potion_orb_textures(mat : Godot::ShaderMaterial, res_loader : Godot::ResourceLoader) : Void
+    slots = {
+      "back_tex"        => "res://textures/potion_orb/back.png",
+      "liquid_mask_tex" => "res://textures/potion_orb/liquid_mask.png",
+      "face_tex"        => "res://textures/potion_orb/face.png",
+      "eyes_tex"        => "res://textures/potion_orb/eyes.png",
+    }
+    loaded_count = 0
+    slots.each do |param, tex_path|
+      if tex = res_loader.call_obj("load", tex_path)
+        unless tex.pointer.null?
+          mat.call("set_shader_parameter", param, tex)
+          loaded_count += 1
+        end
+      end
+    end
+    if loaded_count == 4
+      mat.call("set_shader_parameter", "use_orb_textures", true)
+    end
+  rescue
   end
 
   def clear_compositor_effect : Void

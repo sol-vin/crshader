@@ -5,7 +5,7 @@ require "../src/crshader/compiler"
 describe "CrShader Standard Library Graphics Expansion" do
   it "loads all registered standard modules" do
     expected_modules = [
-      "math", "noise", "color", "lighting", "sdf", "tonemap",
+      "math", "noise", "color", "lighting", "sdf", "sdf2d", "liquid2d", "tonemap",
       "triplanar", "post_processing", "compositor",
       "dither", "curl_noise", "color_spaces", "atmosphere", "glitch",
       "outline", "outline/directions", "outline/depth_normal",

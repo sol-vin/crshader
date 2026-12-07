@@ -10,6 +10,8 @@ require "./crshader/stubs"
 require "./crshader/generator/node_generator"
 require "./crshader/compute/particle_simulation_core"
 require "./crshader/compute/particle_simulation_dsl"
+require "./crshader/liquid/liquid_physics_core"
+require "./crshader/liquid/liquid_controller_dsl"
 {% unless flag?(:release) %}
   require "./docs"
 {% end %}

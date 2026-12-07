@@ -86,6 +86,24 @@ module CrShader
       # - `vignette(uv, radius, softness)`: Smooth radial vignette darkening factor.
       module PostProcessing
       end
+
+      # **2D Liquid Vessels & Alchemical Orbs (`require "std/liquid2d"`)**:
+      #
+      # Single-pass analytical 2D translation of Half-Life: Alyx & bottle liquid shaders
+      # for `canvas_item` sprites, SubViewport HUD orbs, and procedural vials:
+      # - `liquid2d_gravity_up(model_mat, extra_tilt)`: Extracts scale-safe world-up in local UV space inside `vertex()`.
+      # - `liquid2d_horizon_height(p, up_dir, fill_amount, cavity_radius)`: Volume-mapped signed distance to the tilted horizon plane.
+      # - `liquid2d_slosh_wave(x_along, time, agitation, viscosity, freq, amp)`: Dual-harmonic inertia ruffle damped by viscosity.
+      # - `liquid2d_meniscus_offset(wall_prox, height, power)`: Capillary wall-climb offset near inner glass walls.
+      # - `liquid2d_top_cap_sdf(x_along, signed_h, half_width, perspective_tilt)`: Analytical SDF of the faux-3D elliptical top cross-section.
+      # - `liquid2d_mask_wall_probe(mask_tex, uv, right_dir, max_radius)`: 6-tap symmetric cavity mask chord probe returning `vec3(x_norm, half_width, wall_prox)`.
+      # - `liquid2d_sphere_normal(norm_xy, ripple_slope)`: Pseudo-3D spherical/cylindrical normal for Beer-Lambert depth, Fresnel rim, and UV refraction.
+      # - `liquid2d_bubbles(p_grav, time, density, speed, agitation, viscosity)`: Dual-layer gravity-aligned rising carbonation bubbles.
+      # - `liquid2d_vortex_swirl(p_grav, time, mix_progress, swirl_strength)`: Spiral marbling weight for swirling eaten ingredients into base liquid.
+      # - `liquid2d_mix_oklab(c1, c2, t)`: Gamut-safe perceptual Oklab color mixing without muddy RGB midtones.
+      # - `liquid2d_layer_over(dst, src_rgb, src_a)`: Straight-alpha Porter-Duff `over` compositor for multi-layer orb textures with independent opacities.
+      module Liquid2D
+      end
     end
   end
 end

@@ -135,6 +135,8 @@ module CrShader
       case node
       when Crystal::Expressions
         node.expressions.size == 1 && is_single_expression?(node.expressions.first)
+      when Crystal::If
+        is_single_expression?(node.then) && (node.else ? is_single_expression?(node.else.not_nil!) : true)
       when Crystal::Assign, Crystal::OpAssign, Crystal::TypeDeclaration, Crystal::While, Crystal::Until, Crystal::Return, Crystal::Case
         false
       else
@@ -232,6 +234,8 @@ module CrShader
       end
 
       if @in_function_return && (else_node = node.else) && is_single_expression?(node.then) && is_single_expression?(else_node)
+        old_expr = @in_expression
+        @in_expression = true
         @io << "return (("
         node.cond.accept(self)
         @io << ") ? ("
@@ -239,6 +243,7 @@ module CrShader
         @io << ") : ("
         else_node.accept(self)
         @io << "));\n"
+        @in_expression = old_expr
         return false
       end
 

@@ -14,6 +14,7 @@ module CrShader
       filename : String? = nil,
       symbol_table : SymbolTable = SymbolTable.new(ShaderTarget::GDShaderInc),
     )
+      symbol_table.shader_type = program.shader_type
       super(io, program, symbol_table, ShaderTarget::GDShaderInc)
       base = filename ? File.basename(filename, File.extname(filename)) : "CRSHADER_SHARED"
       sanitized = base.upcase.gsub(/[^A-Z0-9_]/, "_")

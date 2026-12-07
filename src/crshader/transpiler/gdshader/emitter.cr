@@ -12,6 +12,7 @@ module CrShader
       symbol_table : SymbolTable = SymbolTable.new(ShaderTarget::GDShader),
       target : ShaderTarget = ShaderTarget::GDShader,
     )
+      symbol_table.shader_type = @program.shader_type
       super(io, target, symbol_table)
       register_known_symbols
     end

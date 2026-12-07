@@ -468,6 +468,88 @@ module CrShader
           end
         CR
       ),
+      Entry.new(
+        id: "canvas_liquid_orb_2d",
+        name: "2D Half-Life Liquid Vessel / HUD Orb",
+        mode: Mode::CanvasItem,
+        summary: "4-layer 2D liquid orb (`back`, `liquid_mask`, `face` with open mouth cutout, `eyes`) with elliptical top cap, Oklab swirl, and per-layer opacities.",
+        source: <<-CR
+          shader_type :canvas_item
+
+          require "std/liquid2d"
+          require "std/sdf2d"
+
+          uniform use_orb_textures : Bool = false
+          uniform back_tex : Sampler2D, hint: [:source_color, :hint_default_transparent], filter: :nearest
+          uniform back_opacity : Float32 = 1.0, range: 0.0..1.0
+          uniform liquid_mask_tex : Sampler2D, hint: :hint_default_transparent, filter: :nearest
+          uniform liquid_opacity : Float32 = 1.0, range: 0.0..1.0
+          uniform face_tex : Sampler2D, hint: [:source_color, :hint_default_transparent], filter: :nearest
+          uniform face_opacity : Float32 = 1.0, range: 0.0..1.0
+          uniform eyes_tex : Sampler2D, hint: [:source_color, :hint_default_transparent], filter: :nearest
+          uniform eyes_opacity : Float32 = 1.0, range: 0.0..1.0
+          uniform glass_opacity : Float32 = 0.25, range: 0.0..1.0
+
+          uniform cavity_center : Vec2 = Vec2.new(0.505, 0.460)
+          uniform cavity_radius : Float32 = 0.285, range: 0.10..0.48
+          uniform fill_amount : Float32 = 0.38, range: 0.0..1.0
+          uniform wobble_tilt : Float32 = 0.0, range: -1.2..1.2
+          uniform agitation : Float32 = 0.25, range: 0.0..1.5
+          uniform viscosity : Float32 = 0.22, range: 0.0..1.0
+          uniform liquid_color : Color = Color.hex("#10b981"), hint: :source_color
+          uniform ingredient_color : Color = Color.hex("#f43f5e"), hint: :source_color
+          uniform mix_progress : Float32 = 0.0, range: 0.0..1.0
+          uniform top_color : Color = Color.hex("#a7f3d0"), hint: :source_color
+          uniform foam_color : Color = Color.hex("#ecfdf5"), hint: :source_color
+
+          varying v_gravity_up : Vec2
+
+          vertex do
+            v_gravity_up = liquid2d_gravity_up(MODEL_MATRIX, 0.0)
+          end
+
+          fragment do
+            p = vec2(UV.x - cavity_center.x, cavity_center.y - UV.y)
+            up_dir = liquid2d_rotate_dir(v_gravity_up, wobble_tilt)
+            right_dir = vec2(up_dir.y, -up_dir.x)
+            p_grav = vec2(dot(p, right_dir), dot(p, up_dir))
+
+            back_s = use_orb_textures ? texture(back_tex, UV) : vec4(vec3(0.45, 0.68, 0.73), sdf_fill(sdf2d_circle(p, cavity_radius * 1.12)))
+            cavity = use_orb_textures ? step(0.5, liquid2d_mask_sample(liquid_mask_tex, UV)) : sdf_fill(sdf2d_circle(p, cavity_radius))
+
+            comp = vec4(back_s.rgb, back_s.a * back_opacity)
+
+            h_plane = liquid2d_horizon_height(p, up_dir, fill_amount, cavity_radius)
+            wave = liquid2d_slosh_wave(p_grav.x, TIME, agitation, viscosity, 12.0, 0.018)
+            h_surf = h_plane - wave
+            aa = max(fwidth(h_surf), 0.0015)
+            body_mask = (1.0 - smoothstep(-aa, aa, h_surf)) * cavity
+            top_d = liquid2d_top_cap_sdf(p_grav.x, h_plane - wave * 0.65, cavity_radius * 0.85, 0.18)
+            top_mask = sdf_fill(top_d) * cavity
+
+            swirl_t = liquid2d_vortex_swirl(p_grav, TIME, mix_progress, 0.85)
+            base_rgb = liquid2d_mix_oklab(liquid_color.rgb, ingredient_color.rgb, swirl_t)
+            liq_rgb = mix(base_rgb, top_color.rgb, top_mask * 0.85)
+            foam = (1.0 - smoothstep(0.0, 0.013, abs(h_surf))) * cavity
+            liq_rgb = mix(liq_rgb, foam_color.rgb, foam)
+
+            comp = liquid2d_layer_over(comp, liq_rgb, max(body_mask, top_mask) * liquid_opacity)
+
+            mouth_hole = 0.0
+            if use_orb_textures
+              f_s = texture(face_tex, UV)
+              mouth_hole = clamp(1.0 - f_s.a, 0.0, 1.0) * cavity
+              comp = liquid2d_layer_over(comp, f_s.rgb, f_s.a * face_opacity)
+              e_s = texture(eyes_tex, UV)
+              comp = liquid2d_layer_over(comp, e_s.rgb, e_s.a * eyes_opacity)
+            end
+
+            n_sph = liquid2d_sphere_normal(p / cavity_radius, wave * 4.0)
+            rim = pow(clamp(1.0 - n_sph.z, 0.0, 1.0), 2.8) * glass_opacity * (1.0 - mouth_hole) * comp.a
+            COLOR = vec4(comp.rgb + vec3(rim, rim, rim), comp.a * COLOR.a)
+          end
+        CR
+      ),
 
       # =========================================================================
       # 3. PARTICLES (GPU Particle Process Shaders)
