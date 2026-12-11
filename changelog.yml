@@ -23,9 +23,20 @@ settings:
       title: "\U0001F6E0️ Chores & Tooling"
       bullet: •
 releases:
-- version: 0.1.83
+- version: 0.1.84
   date: "2026-12-11"
   status: active
+  entries:
+  - type: chore
+    description: upgrade Lapis and Godot target to 4.8-stable and migrate constructors
+      to godot_initialize (v0.1.83)
+    bullet: •
+    badge: '[DEPS]'
+    hash: 0f9e031
+    author: Ian Rash
+- version: 0.1.83
+  date: "2026-12-11"
+  status: released
   entries: []
 - version: 0.1.82
   date: "2026-12-07"

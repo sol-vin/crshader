@@ -138,6 +138,9 @@ module CrShader
       getter mix_progress : Float32
       getter swirl_strength : Float32
       getter opacities : OrbLayerOpacities
+      getter bubble_phase : Float32
+      getter wave_phase : Float32
+      getter swirl_phase : Float32
 
       def initialize(
         @fill_amount : Float32,
@@ -152,6 +155,9 @@ module CrShader
         @mix_progress : Float32,
         @swirl_strength : Float32,
         @opacities : OrbLayerOpacities,
+        @bubble_phase : Float32 = 0.0_f32,
+        @wave_phase : Float32 = 0.0_f32,
+        @swirl_phase : Float32 = 0.0_f32,
       )
       end
     end
@@ -176,6 +182,10 @@ module CrShader
       property mix_progress : Float32 = 0.0_f32
       property swirl_strength : Float32 = 0.85_f32
       property mixing_active : Bool = false
+
+      property bubble_phase : Float32 = 0.0_f32
+      property wave_phase : Float32 = 0.0_f32
+      property swirl_phase : Float32 = 0.0_f32
 
       property opacities : OrbLayerOpacities
 
@@ -302,6 +312,16 @@ module CrShader
         @shake_drive = (@shake_drive * Math.exp(-5.0_f32 * dt)).clamp(0.0_f32, 2.4_f32)
         @shake_drive = 0.0_f32 if @shake_drive < 0.004_f32
 
+        # Monotonically integrate bubble, wave, and swirl phases so dynamic agitation/viscosity
+        # speed changes never scroll backward when motion stops
+        eff_agit = (@agitation + @eat_ripple * 0.85_f32).clamp(0.0_f32, 1.5_f32)
+        bubble_rate = (1.0_f32 + (0.28_f32 - 1.0_f32) * @viscosity) * (0.65_f32 + eff_agit * 0.85_f32)
+        wave_rate = (4.2_f32 + (1.35_f32 - 4.2_f32) * @viscosity) * (1.0_f32 + eff_agit * 0.25_f32)
+        swirl_rate = (1.8_f32 + (@swirl_strength + eff_agit * 0.45_f32) * 1.6_f32) * (1.0_f32 - @viscosity * 0.45_f32)
+        @bubble_phase += bubble_rate * dt
+        @wave_phase += wave_rate * dt
+        @swirl_phase += swirl_rate * dt
+
         if @mixing_active
           visc_factor = 1.15_f32 - @viscosity * 0.55_f32
           mix_speed = if config.require_shake_to_mix
@@ -339,7 +359,10 @@ module CrShader
           ingredient_color: @ingredient_color,
           mix_progress: @mix_progress,
           swirl_strength: @swirl_strength,
-          opacities: @opacities
+          opacities: @opacities,
+          bubble_phase: @bubble_phase,
+          wave_phase: @wave_phase,
+          swirl_phase: @swirl_phase
         )
       end
     end

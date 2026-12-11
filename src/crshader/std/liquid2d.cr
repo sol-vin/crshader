@@ -48,6 +48,17 @@ module CrShader
         (w1 + w2 + w3) * eff_amp
       end
 
+      def liquid2d_slosh_wave_phased(x_coord : Float32, w_phase : Float32, agit_val : Float32, visc_val : Float32, w_freq : Float32, w_amp : Float32) : Float32
+        visc = clamp(visc_val, 0.0, 1.0)
+        agit = clamp(agit_val, 0.0, 1.5)
+        visc_damp = mix(1.0, 0.30, visc)
+        eff_amp = w_amp * visc_damp * (0.22 + agit * 1.35)
+        w1 = sin(x_coord * w_freq + w_phase)
+        w2 = cos(x_coord * (w_freq * 1.73) - w_phase * 1.37) * 0.45
+        w3 = sin(x_coord * (w_freq * 2.91) + w_phase * 2.15) * (0.22 * clamp(agit, 0.0, 1.0))
+        (w1 + w2 + w3) * eff_amp
+      end
+
       def liquid2d_meniscus_offset(w_prox : Float32, m_height : Float32, m_power : Float32) : Float32
         w = clamp(w_prox, 0.0, 1.0)
         pow(w, max(m_power, 0.5)) * m_height
@@ -101,6 +112,18 @@ module CrShader
         normalize(vec3(clamped_xy.x + rip_slope, clamped_xy.y + rip_slope * 0.35, z))
       end
 
+      def liquid2d_bubble_coords(p_up : Vec2, tilt_angle : Float32, slosh_disp : Float32, h_plane : Float32, c_rad : Float32) : Vec2
+        r_safe = max(c_rad, 0.02)
+        r_norm = clamp(length(p_up) / r_safe, 0.0, 1.2)
+        radial_contain = 1.0 - smoothstep(0.30, 1.02, r_norm) * 0.78
+        depth_norm = clamp(-h_plane / max(r_safe * 1.5, 0.04), 0.0, 1.0)
+        surf_weight = 1.0 - depth_norm * 0.68
+        s_tilt = clamp(sin(tilt_angle), -0.85, 0.85)
+        shift_x = s_tilt * r_safe * 0.16 * radial_contain * surf_weight
+        shift_y = slosh_disp * 0.45 * surf_weight + p_up.x * s_tilt * 0.24 * radial_contain
+        vec2(p_up.x - shift_x, p_up.y - shift_y)
+      end
+
       def liquid2d_hash22(h_pt : Vec2) : Vec2
         p3 = fract(vec3(h_pt.x, h_pt.y, h_pt.x) * vec3(0.1031, 0.1030, 0.0973))
         p3 += dot(p3, p3.yzx + 33.33)
@@ -122,13 +145,31 @@ module CrShader
         clamp(shell - hollow, 0.0, 1.0) * active
       end
 
+      def liquid2d_bubble_layer_fizz(b_pt : Vec2, b_time : Float32, b_grid : Float32, rise_spd : Float32, b_rad : Float32, agit_val : Float32, visc_val : Float32) : Float32
+        uv_b = vec2(b_pt.x * b_grid, (b_pt.y - b_time * rise_spd) * b_grid)
+        cell = floor(uv_b)
+        f = fract(uv_b) - vec2(0.5, 0.5)
+        rnd = liquid2d_hash22(cell)
+        r_cell = b_rad * mix(0.48, 1.0, rnd.y)
+        margin = max(0.46 - r_cell, 0.05)
+        wobble_amp = min(mix(0.11, 0.04, clamp(visc_val, 0.0, 1.0)), margin * 0.45)
+        wobble = sin(b_time * 2.8 + rnd.x * 6.2831853) * wobble_amp
+        jitter_span = max((margin - wobble_amp) * 2.0, 0.06)
+        center = (rnd - vec2(0.5, 0.5)) * jitter_span + vec2(wobble, 0.0)
+        dist = length(f - center)
+        shell = smoothstep(r_cell, r_cell * 0.60, dist)
+        hollow = smoothstep(r_cell * 0.72, r_cell * 0.15, dist) * 0.55
+        thresh = mix(0.42, 0.16, clamp(agit_val / 1.2, 0.0, 1.0))
+        active = smoothstep(thresh - 0.08, thresh + 0.08, rnd.x)
+        clamp(shell - hollow, 0.0, 1.0) * active
+      end
+
       def liquid2d_bubbles(b_grav : Vec2, t_sec : Float32, b_freq : Float32, b_spd : Float32, agit_val : Float32, visc_val : Float32) : Float32
         visc = clamp(visc_val, 0.0, 1.0)
         agit = clamp(agit_val, 0.0, 1.5)
-        rise = b_spd * mix(1.0, 0.28, visc) * (0.65 + agit * 0.85)
-        b1 = liquid2d_bubble_layer(b_grav, t_sec, max(b_freq, 2.0), rise, 0.24)
-        b2 = liquid2d_bubble_layer(b_grav + vec2(0.37, 0.71), t_sec, max(b_freq * 1.85, 4.0), rise * 1.35, 0.19) * 0.7
-        clamp(b1 + b2, 0.0, 1.0) * clamp(0.30 + agit * 0.85, 0.0, 1.25)
+        b1 = liquid2d_bubble_layer_fizz(b_grav, t_sec, max(b_freq, 2.0), b_spd, 0.24, agit, visc)
+        b2 = liquid2d_bubble_layer_fizz(b_grav + vec2(0.37, 0.71), t_sec, max(b_freq * 1.85, 4.0), b_spd * 1.35, 0.19, agit, visc) * 0.7
+        clamp(b1 + b2, 0.0, 1.0) * clamp(0.42 + agit * 0.68, 0.0, 1.25)
       end
 
       def liquid2d_vortex_swirl(s_grav : Vec2, t_sec : Float32, mix_prog : Float32, swirl_str : Float32) : Float32
@@ -144,6 +185,27 @@ module CrShader
           spiral = angle + twist - t_sec * (1.8 + swirl_str * 1.6) + r * 9.5
           ribbon_a = sin(spiral * 2.0 + sin(r * 14.0 - t_sec * 2.3) * 1.4) * 0.5 + 0.5
           ribbon_b = cos(spiral * 3.0 - r * 11.0 + t_sec * 1.7) * 0.5 + 0.5
+          pattern = clamp(ribbon_a * 0.68 + ribbon_b * 0.32, 0.0, 1.0)
+          softness = mix(0.14, 0.46, prog)
+          threshold = mix(1.08, -0.12, prog)
+          swirl_out = smoothstep(threshold - softness, threshold + softness, pattern)
+        end
+        swirl_out
+      end
+
+      def liquid2d_vortex_swirl_phased(s_grav : Vec2, s_phase : Float32, mix_prog : Float32, swirl_str : Float32) : Float32
+        prog = clamp(mix_prog, 0.0, 1.0)
+        swirl_out = 0.0
+        if prog >= 0.999
+          swirl_out = 1.0
+        elsif prog > 0.001
+          r = length(s_grav)
+          angle = atan(s_grav.y, s_grav.x)
+          envelope = sin(prog * 3.14159265)
+          twist = swirl_str * (1.2 + envelope * 3.8) * exp(-r * 2.6)
+          spiral = angle + twist - s_phase + r * 9.5
+          ribbon_a = sin(spiral * 2.0 + sin(r * 14.0 - s_phase * 0.82) * 1.4) * 0.5 + 0.5
+          ribbon_b = cos(spiral * 3.0 - r * 11.0 + s_phase * 0.61) * 0.5 + 0.5
           pattern = clamp(ribbon_a * 0.68 + ribbon_b * 0.32, 0.0, 1.0)
           softness = mix(0.14, 0.46, prog)
           threshold = mix(1.08, -0.12, prog)

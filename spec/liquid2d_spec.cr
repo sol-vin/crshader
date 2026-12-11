@@ -219,5 +219,53 @@ describe "2D Half-Life Liquid & Held HUD Orb Ecosystem" do
       energy_at_5_5s = state.wobble_tilt.abs + state.wobble_velocity.abs * 0.15_f32
       energy_at_5_5s.should be < energy_at_1_5s * 0.15_f32
     end
+
+    it "integrates bubble_phase, wave_phase, and swirl_phase monotonically and compiles phased std/liquid2d helpers" do
+      cfg = CrShader::Liquid::OrbLiquidConfig.new
+      state = CrShader::Liquid::OrbLiquidState.new(fill_amount: 0.45_f32, viscosity: 0.20_f32)
+      prev_b = 0.0_f32
+      prev_w = 0.0_f32
+      prev_s = 0.0_f32
+
+      20.times do |i|
+        dir = i.even? ? 1.0_f32 : -1.0_f32
+        state.apply_shake_impulse!(dir * 1400.0_f32, 350.0_f32, -dir * 10.0_f32, cfg)
+        snap = state.step!(1.0_f32 / 60.0_f32, cfg)
+        snap.bubble_phase.should be > prev_b
+        snap.wave_phase.should be > prev_w
+        snap.swirl_phase.should be > prev_s
+        prev_b = snap.bubble_phase
+        prev_w = snap.wave_phase
+        prev_s = snap.swirl_phase
+      end
+
+      60.times do
+        snap = state.step!(1.0_f32 / 60.0_f32, cfg)
+        snap.bubble_phase.should be > prev_b
+        snap.wave_phase.should be > prev_w
+        snap.swirl_phase.should be > prev_s
+        prev_b = snap.bubble_phase
+        prev_w = snap.wave_phase
+        prev_s = snap.swirl_phase
+      end
+
+      phased_src = <<-CR
+        shader_type :canvas_item
+        require "std/liquid2d"
+        uniform phase : Vec3 = Vec3.new(0.0, 0.0, 0.0)
+        fragment do
+          w = liquid2d_slosh_wave_phased(UV.x, phase.y, 0.3, 0.2, 12.0, 0.02)
+          s = liquid2d_vortex_swirl_phased(UV - vec2(0.5, 0.5), phase.z, 0.5, 0.85)
+          bc = liquid2d_bubble_coords(UV - vec2(0.5, 0.5), 0.1, w, -0.1, 0.4)
+          b = liquid2d_bubbles(bc, phase.x, 14.0, 0.24, 0.3, 0.2)
+          COLOR = vec4(w, s, b, 1.0)
+        end
+      CR
+      gd = CrShader.compile(phased_src)
+      gd.should contain("liquid2d_slosh_wave_phased")
+      gd.should contain("liquid2d_vortex_swirl_phased")
+      gd.should contain("liquid2d_bubble_coords")
+      gd.should contain("liquid2d_bubble_layer_fizz")
+    end
   end
 end
