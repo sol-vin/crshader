@@ -31,10 +31,6 @@ module CrShader
       "tachycardia", "tiny-c64", "vanitas", "vignette", "vinculum",
     ]
 
-    def initialize(pointer : Void* = Pointer(Void).null)
-      super(pointer)
-    end
-
     def configure(param_name : String, material : Godot::ShaderMaterial?, initial_colors : Array(Godot::Color)? = nil) : Void
       @param_name = param_name
       @active_material = material

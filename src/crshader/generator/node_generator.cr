@@ -295,9 +295,8 @@ LIFECYCLE
       io.puts "    @scene_ubo_rid : Int64 = 0_i64" if access_scene
       io.puts "    @start_ticks_usec : Int64 = 0_i64" if access_scene
       io.puts ""
-      io.puts "    def initialize(pointer : Void* = Pointer(Void).null)"
-      io.puts "      super(pointer)"
-      io.puts "      configure_compositor unless @pointer.null?"
+      io.puts "    godot_initialize do"
+      io.puts "      configure_compositor if engine_backed?"
       io.puts "    end"
       io.puts ""
       io.puts "    def configure_compositor : Void"

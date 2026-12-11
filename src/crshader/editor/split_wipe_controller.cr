@@ -23,10 +23,6 @@ module CrShader
     @label_right : Godot::Label? = nil
     @is_dragging : Bool = false
 
-    def initialize(pointer : Void* = Pointer(Void).null)
-      super(pointer)
-    end
-
     def setup : Void
       call("set_anchors_preset", 15) # PRESET_FULL_RECT
       call("set_mouse_filter", 2)    # MOUSE_FILTER_IGNORE by default so viewport is clickable

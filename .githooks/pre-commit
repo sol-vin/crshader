@@ -1,6 +1,6 @@
 #!/bin/sh
 # =============================================================================
-# CRShader - Git Pre-Commit Hook (Managed by Carbon)
+# Godot Crystal Template - Git Pre-Commit Hook (Managed by Carbon)
 # =============================================================================
 
 # Skip if explicitly bypassed

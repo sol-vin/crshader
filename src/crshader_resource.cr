@@ -130,16 +130,6 @@ module CrShader
     property active_features : Hash(String, FeatureValue) = {} of String => FeatureValue
     property strip_debug_inspects : Bool = false
 
-    def self.new(pointer : Void* = Pointer(Void).null) : self
-      inst = allocate
-      inst.initialize(pointer)
-      inst
-    end
-
-    def initialize(pointer : Void* = Pointer(Void).null)
-      super(pointer)
-    end
-
     def set_crshader_source(source : String) : Void
       @crshader_source = source
       recompile

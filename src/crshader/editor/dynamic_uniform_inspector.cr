@@ -52,10 +52,6 @@ module CrShader
     property feature_values = Hash(String, FeatureValue).new
     property on_features_changed : Proc(Hash(String, FeatureValue), Void)? = nil
 
-    def initialize(pointer : Void* = Pointer(Void).null)
-      super(pointer)
-    end
-
     def configure(
       program : ShaderProgram,
       material : Godot::ShaderMaterial?,

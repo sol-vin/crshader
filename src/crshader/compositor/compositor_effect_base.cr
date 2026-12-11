@@ -56,15 +56,8 @@ module CrShader
       1_i64 + (::Time.instant - @@monotonic_origin).total_microseconds.to_i64
     end
 
-    def self.new(pointer : Void* = Pointer(Void).null) : self
-      inst = allocate
-      inst.initialize(pointer)
-      inst
-    end
-
-    def initialize(pointer : Void* = Pointer(Void).null)
-      super(pointer)
-      configure_compositor_flags unless @pointer.null?
+    godot_initialize do
+      configure_compositor_flags if engine_backed?
     end
 
     def configure_compositor_flags : Void

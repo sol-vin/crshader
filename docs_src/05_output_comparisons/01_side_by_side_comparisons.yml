@@ -992,9 +992,8 @@ sections:
         imageLoad(color_image, coord);\\n\\tfloat wave = ((sin(((uv.y * line_count)
         * 6.28318)) * 0.5) + 0.5);\\n\\tvec4((color.rgb * (1.0 - (wave * intensity))),
         color.a);\\n\\timageStore(color_image, coord, color);\\n}\\n\\n\"\n\n    @compute_helper
-        : ComputeHelper? = nil\n    @params_ubo_rid : Int64 = 0_i64\n\n    def initialize(pointer
-        : Void* = Pointer(Void).null)\n      super(pointer)\n      configure_compositor
-        unless @pointer.null?\n    end\n\n    def configure_compositor : Void\n      call(\"set_access_resolved_color\",
+        : ComputeHelper? = nil\n    @params_ubo_rid : Int64 = 0_i64\n\n    godot_initialize
+        do\n      configure_compositor if engine_backed?\n    end\n\n    def configure_compositor : Void\n      call(\"set_access_resolved_color\",
         true)\n      call(\"set_access_resolved_depth\", false)\n      call(\"set_effect_callback_type\",
         4)\n    end\n\n    def self._godot_has_virtual_method(method_name : String)
         : Bool\n      norm = method_name.starts_with?('_') ? method_name : \"_#{method_name}\"\n

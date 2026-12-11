@@ -512,16 +512,6 @@ module CrShader
   # =============================================================================
   @[Tool]
   node CrShaderSyntaxHighlighter < Godot::EditorSyntaxHighlighter do
-    def self.new(pointer : Void* = Pointer(Void).null) : self
-      inst = allocate
-      inst.initialize(pointer)
-      inst
-    end
-
-    def initialize(pointer : Void* = Pointer(Void).null)
-      super(pointer)
-    end
-
     def self._godot_has_virtual_method(method_name : String) : Bool
       norm = method_name.starts_with?('_') ? method_name : "_#{method_name}"
       case norm
