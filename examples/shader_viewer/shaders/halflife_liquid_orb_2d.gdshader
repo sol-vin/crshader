@@ -263,28 +263,31 @@ vec2 liquid2d_hash22(vec2 h_pt) {
 	return fract(((p3.xx + p3.yz) * p3.zy));
 }
 
-float liquid2d_bubble_layer(vec2 b_pt, float t_sec, float b_grid, float rise_spd, float b_rad) {
-	vec2 uv_b = vec2((b_pt.x * b_grid), ((b_pt.y - (t_sec * rise_spd)) * b_grid));
+float liquid2d_bubble_layer_fizz(vec2 b_pt, float b_time, float b_grid, float rise_spd, float b_rad, float agit_val, float visc_val) {
+	vec2 uv_b = vec2((b_pt.x * b_grid), ((b_pt.y - (b_time * rise_spd)) * b_grid));
 	vec2 cell = floor(uv_b);
 	vec2 f = (fract(uv_b) - vec2(0.5, 0.5));
 	vec2 rnd = liquid2d_hash22(cell);
-	float wobble = (sin(((t_sec * 2.8) + (rnd.x * 6.2831853))) * 0.16);
-	vec2 center = (((rnd - vec2(0.5, 0.5)) * 0.48) + vec2(wobble, 0.0));
+	float r_cell = (b_rad * mix(0.48, 1.0, rnd.y));
+	float margin = max((0.46 - r_cell), 0.05);
+	float wobble_amp = min(mix(0.11, 0.04, clamp(visc_val, 0.0, 1.0)), (margin * 0.45));
+	float wobble = (sin(((b_time * 2.8) + (rnd.x * 6.2831853))) * wobble_amp);
+	float jitter_span = max(((margin - wobble_amp) * 2.0), 0.06);
+	vec2 center = (((rnd - vec2(0.5, 0.5)) * jitter_span) + vec2(wobble, 0.0));
 	float dist = length((f - center));
-	float r_cell = (b_rad * mix(0.45, 1.0, rnd.y));
-	float shell = smoothstep(r_cell, (r_cell * 0.62), dist);
+	float shell = smoothstep(r_cell, (r_cell * 0.60), dist);
 	float hollow = (smoothstep((r_cell * 0.72), (r_cell * 0.15), dist) * 0.55);
-	float active = step(0.32, rnd.x);
+	float thresh = mix(0.42, 0.16, clamp((agit_val / 1.2), 0.0, 1.0));
+	float active = smoothstep((thresh - 0.08), (thresh + 0.08), rnd.x);
 	return (clamp((shell - hollow), 0.0, 1.0) * active);
 }
 
 float liquid2d_bubbles(vec2 b_grav, float t_sec, float b_freq, float b_spd, float agit_val, float visc_val) {
 	float visc = clamp(visc_val, 0.0, 1.0);
 	float agit = clamp(agit_val, 0.0, 1.5);
-	float rise = ((b_spd * mix(1.0, 0.28, visc)) * (0.65 + (agit * 0.85)));
-	float b1 = liquid2d_bubble_layer(b_grav, t_sec, max(b_freq, 2.0), rise, 0.24);
-	float b2 = (liquid2d_bubble_layer((b_grav + vec2(0.37, 0.71)), t_sec, max((b_freq * 1.85), 4.0), (rise * 1.35), 0.19) * 0.7);
-	return (clamp((b1 + b2), 0.0, 1.0) * clamp((0.30 + (agit * 0.85)), 0.0, 1.25));
+	float b1 = liquid2d_bubble_layer_fizz(b_grav, t_sec, max(b_freq, 2.0), b_spd, 0.24, agit, visc);
+	float b2 = (liquid2d_bubble_layer_fizz((b_grav + vec2(0.37, 0.71)), t_sec, max((b_freq * 1.85), 4.0), (b_spd * 1.35), 0.19, agit, visc) * 0.7);
+	return (clamp((b1 + b2), 0.0, 1.0) * clamp((0.42 + (agit * 0.68)), 0.0, 1.25));
 }
 
 vec4 liquid2d_layer_over(vec4 dst_col, vec3 src_rgb, float src_alpha) {

@@ -1,4 +1,6 @@
 # CARBON CHANGELOG
+## [0.1.85] - 2026-12-12
+---
 ## [0.1.84] - 2026-12-11
 ### 🛠️ Chores & Tooling
 - • **[DEPS]** upgrade Lapis and Godot target to 4.8-stable and migrate constructors to godot_initialize (v0.1.83) ([`0f9e031`](https://github.com/sol-vin/crshader/commit/0f9e031))
