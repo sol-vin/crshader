@@ -23,9 +23,19 @@ settings:
       title: "\U0001F6E0️ Chores & Tooling"
       bullet: •
 releases:
+- version: 0.1.88
+  date: "2026-12-16"
+  status: active
+  entries:
+  - type: chore
+    description: update lapis to 4.8-stable (4f6fb234 / v0.7.22)
+    bullet: •
+    badge: '[DEPS]'
+    hash: c5d7cf5
+    author: Ian Rash
 - version: 0.1.87
   date: "2026-12-13"
-  status: active
+  status: released
   entries:
   - type: chore
     description: update lapis to 4.8-stable (cbef2221)
