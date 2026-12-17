@@ -27,7 +27,7 @@ module CrShader
           "",
           Godot::ResourceLoader::CacheMode::CacheModeReuse
         ).try(&.godot_as?(Godot::Shader))
-        return nil if shader.nil? || shader.pointer.null? || !shader.alive?
+        return nil unless shader && shader.alive?
 
         mat = Godot.create(Godot::ShaderMaterial)
         mat.shader = shader
@@ -56,24 +56,21 @@ module CrShader
 
       # Aligns `quad` to `camera`'s world transform so Godot's frustum & layer culling always keeps the post-pass active.
       def sync_to_camera!(quad : Godot::MeshInstance3D?, camera : Godot::Camera3D?) : Bool
-        return false unless q = quad
-        return false if q.pointer.null? || !q.alive?
-        return false unless cam = camera
-        return false if cam.pointer.null? || !cam.alive?
+        return false unless (q = quad) && q.alive?
+        return false unless (cam = camera) && cam.alive?
         q.global_transform = cam.global_transform
         true
       end
 
-      # Aligns `quad` to the active `Camera3D` of `viewport` (or `quad.get_viewport` when omitted).
+      # Aligns `quad` to the active `Camera3D` of `viewport` (or `quad.viewport?` when omitted).
       def sync_to_viewport_camera!(
         quad : Godot::MeshInstance3D?,
         viewport : Godot::Viewport? = nil,
       ) : Bool
-        return false unless q = quad
-        return false if q.pointer.null? || !q.alive?
-        vp = viewport || (q.is_inside_tree ? q.get_viewport : nil)
-        return false if vp.nil? || vp.pointer.null? || !vp.alive?
-        sync_to_camera!(q, vp.get_camera_3d)
+        return false unless (q = quad) && q.alive?
+        vp = viewport || (q.is_inside_tree ? q.viewport? : nil)
+        return false unless vp && vp.alive?
+        sync_to_camera!(q, vp.camera_3d?)
       end
     {% end %}
   end

@@ -1,4 +1,6 @@
 # CARBON CHANGELOG
+## [0.1.89] - 2026-12-17
+---
 ## [0.1.88] - 2026-12-16
 ### 🛠️ Chores & Tooling
 - • **[DEPS]** update lapis to 4.8-stable (4f6fb234 / v0.7.22) ([`c5d7cf5`](https://github.com/sol-vin/crshader/commit/c5d7cf5))

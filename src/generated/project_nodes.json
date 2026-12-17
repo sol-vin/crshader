@@ -1,25 +1,5 @@
 {
-	"gdscript_classes": [
-		{
-			"constants": {},
-			"inherits": "SceneTree",
-			"language": "GDScript",
-			"methods": [
-				{
-					"args": [],
-					"flags": 1,
-					"name": "_init",
-					"return_class_name": "",
-					"return_type": 0,
-					"return_type_name": "Nil"
-				}
-			],
-			"name": "ValidateShaders",
-			"path": "res://scripts/validate_shaders.gd",
-			"properties": [],
-			"signals": []
-		}
-	],
+	"gdscript_classes": [],
 	"plugin_classes": [],
 	"project_name": "Crshader Test Runner"
 }

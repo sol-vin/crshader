@@ -34,7 +34,7 @@ module CrShader
       @@instance = nil
       @@registered = false
 
-      return unless loader && !loader.pointer.null?
+      return unless loader && loader.alive?
 
       rl_ptr = Bridge.get_singleton("ResourceLoader")
       unless rl_ptr.null?
@@ -94,10 +94,10 @@ module CrShader
         source = resolved.empty? ? "" : (File.read(resolved) rescue "")
 
         shader = Godot.create(CrShader::CRShader)
-        if shader
+        if shader.alive?
           shader.file_path = target_path
           shader.set_crshader_source(source)
-          Bridge.ret_variant_object(ret, shader.pointer)
+          Bridge.ret_variant_object(ret, shader.live_pointer)
         else
           Bridge.ret_variant_nil(ret)
         end
@@ -135,7 +135,7 @@ module CrShader
       @@instance = nil
       @@registered = false
 
-      return unless saver && !saver.pointer.null?
+      return unless saver && saver.alive?
 
       rs_ptr = Bridge.get_singleton("ResourceSaver")
       unless rs_ptr.null?

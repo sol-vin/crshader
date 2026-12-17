@@ -26,8 +26,8 @@ node CrShaderPlugin < EditorPlugin do
   end
 
   def effective_editor_plugin : Godot::Object
-    if hp = @host_editor_plugin
-      return hp if !hp.pointer.null? && Godot::Bridge.is_object_valid(hp.pointer)
+    if (hp = @host_editor_plugin) && hp.alive?
+      return hp
     end
     self
   end
@@ -62,10 +62,8 @@ node CrShaderPlugin < EditorPlugin do
 
   # Invoked by `addons/crshader/plugin.gd` (`_handles`) and GDExtension `_handles` virtual.
   def handles_object(object : Godot::Object?) : Bool
-    return false unless object && !object.pointer.null? && Godot::Bridge.is_object_valid(object.pointer)
-    if inst = Godot::Bridge.find_alive_instance(object.pointer)
-      return true if inst.is_a?(CrShader::CRShader)
-    end
+    return false unless object && object.alive?
+    return true if object.godot_as?(CrShader::CRShader)
     cls = object.get_class rescue ""
     return true if cls == "CRShader"
     if object.is_class("Resource")
@@ -79,12 +77,10 @@ node CrShaderPlugin < EditorPlugin do
 
   # Invoked by `addons/crshader/plugin.gd` (`_edit`) and GDExtension `_edit` virtual.
   def edit_object(object : Godot::Object?) : Void
-    return unless object && !object.pointer.null? && Godot::Bridge.is_object_valid(object.pointer)
-    if inst = Godot::Bridge.find_alive_instance(object.pointer)
-      if inst.is_a?(CrShader::CRShader)
-        CrShader::ShaderEditorIntegration.open_shader(inst, effective_editor_plugin)
-        return
-      end
+    return unless object && object.alive?
+    if crs = object.godot_as?(CrShader::CRShader)
+      CrShader::ShaderEditorIntegration.open_shader(crs, effective_editor_plugin)
+      return
     end
     if object.is_class("Resource")
       rpath = object.call_str("get_path") rescue ""

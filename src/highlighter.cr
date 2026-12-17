@@ -412,7 +412,7 @@ module CrShader
     # where EditorSyntaxHighlighter is unavailable, with all symbol/member colors explicitly configured).
     def self.create_code_highlighter : CodeHighlighter?
       highlighter = Godot.create(Godot::CodeHighlighter)
-      return nil if highlighter.nil? || highlighter.pointer.null?
+      return nil unless highlighter.alive?
 
       # Explicitly set ALL base CodeHighlighter colors so nothing ever defaults to Color(0, 0, 0, 1) black!
       highlighter.call("set_symbol_color", to_color(COLOR_PUNCT))
@@ -447,7 +447,7 @@ module CrShader
     # Creates a configured Godot::CodeHighlighter tailored for compiled `.gdshader`, `.gdshaderinc`, and `.glsl` targets.
     def self.create_target_code_highlighter : CodeHighlighter?
       highlighter = Godot.create(Godot::CodeHighlighter)
-      return nil if highlighter.nil? || highlighter.pointer.null?
+      return nil unless highlighter.alive?
 
       highlighter.call("set_symbol_color", to_color(COLOR_PUNCT))
       highlighter.call("set_member_variable_color", to_color(COLOR_MEMBER))
@@ -481,12 +481,12 @@ module CrShader
     # Uses the exact Crystal/CrShader line tokenizer (`CrShaderSyntaxHighlighter`) in the Godot Editor,
     # and falls back to the full-palette `CodeHighlighter` in standalone runtime builds.
     def self.apply_to_code_edit(edit : CodeEdit) : Void
-      return if edit.pointer.null?
+      return unless edit.alive?
       edit.call("add_theme_color_override", "font_color", to_color(COLOR_DEFAULT)) rescue nil
 
       if Godot.editor_hint? && (Godot::ClassDB.class_exists("CrShaderSyntaxHighlighter") rescue false)
         custom_hl = Godot.create(CrShader::CrShaderSyntaxHighlighter) rescue nil
-        if custom_hl && !custom_hl.pointer.null?
+        if custom_hl && custom_hl.alive?
           edit.call("set_syntax_highlighter", custom_hl)
           return
         end
@@ -499,7 +499,7 @@ module CrShader
 
     # Applies `.gdshader` / `.gdshaderinc` / `.glsl` target syntax highlighting to a preview CodeEdit instance.
     def self.apply_target_to_code_edit(edit : CodeEdit) : Void
-      return if edit.pointer.null?
+      return unless edit.alive?
       edit.call("add_theme_color_override", "font_color", to_color(COLOR_DEFAULT)) rescue nil
       if hl = create_target_code_highlighter
         edit.call("set_syntax_highlighter", hl)
@@ -533,11 +533,7 @@ module CrShader
       when "_create"
         begin
           hl = Godot.create(CrShader::CrShaderSyntaxHighlighter)
-          if hl && !hl.pointer.null?
-            Bridge.ret_ref(ret, hl.pointer)
-          else
-            Bridge.ret_ref(ret, Pointer(Void).null)
-          end
+          Bridge.ret_ref(ret, hl.live_pointer)
         rescue
           Bridge.ret_ref(ret, Pointer(Void).null)
         end
@@ -550,12 +546,14 @@ module CrShader
           line_num = args[0].as(Int32*).value.to_i64
           return if line_num < 0
 
-          text_edit = (get_text_edit rescue nil)
-          if text_edit && !text_edit.pointer.null? && text_edit.alive? && Bridge.is_object_valid(text_edit.pointer)
-            line_text = Bridge.text_edit_get_line(text_edit.pointer, line_num)
-            spans = Highlighter.highlight_crshader_line(line_text)
-            spans.each do |span|
-              Bridge.highlighter_add_span(ret, span.column.to_i64, span.r, span.g, span.b, span.a)
+          if text_edit = (text_edit? rescue nil)
+            ptr = text_edit.live_pointer
+            if !ptr.null?
+              line_text = Bridge.text_edit_get_line(ptr, line_num)
+              spans = Highlighter.highlight_crshader_line(line_text)
+              spans.each do |span|
+                Bridge.highlighter_add_span(ret, span.column.to_i64, span.r, span.g, span.b, span.a)
+              end
             end
           end
         rescue ex

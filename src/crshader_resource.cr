@@ -25,7 +25,7 @@ module CrShader
 
       @mutex.synchronize do
         if existing = @godot_shaders[variant.key]?
-          if !existing.pointer.null? && existing.alive?
+          if existing.alive?
             return existing
           else
             @godot_shaders.delete(variant.key)
@@ -34,7 +34,7 @@ module CrShader
       end
 
       shader = Godot.create(Godot::Shader)
-      return nil if shader.nil? || shader.pointer.null?
+      return nil unless shader.alive?
       shader.set_code(variant.code)
 
       @mutex.synchronize do
@@ -98,7 +98,7 @@ module CrShader
 
     private def bytes_to_1d_texture(bytes : Bytes, width : Int32) : Godot::Texture2D?
       img = Godot.create(Godot::Image)
-      return nil if img.nil? || img.pointer.null?
+      return nil unless img.alive?
       pba = Godot::PackedByteArray.new(bytes.size)
       pba.to_unsafe.copy_from(bytes.to_unsafe, bytes.size)
       # Godot 4 Image::FORMAT_RGBA8 == 5
@@ -181,7 +181,7 @@ module CrShader
         @last_error_message = ""
         @last_error_line = 0
         if variant.target == ShaderTarget::GDShader
-          set_code(variant.code) unless @pointer.null?
+          set_code(variant.code) if alive?
         end
         true
       rescue ex : ShaderError
@@ -216,7 +216,7 @@ module CrShader
         @last_resolved_target = first[1]
         @last_error_message = ""
         @last_error_line = 0
-        if first[1] == ShaderTarget::GDShader && !@pointer.null?
+        if first[1] == ShaderTarget::GDShader && alive?
           set_code(first[2])
         end
       end
@@ -232,7 +232,7 @@ module CrShader
           has_cached = (rl.call_bool("has_cached", res_path) rescue false)
           if has_cached
             if cached_obj = (rl.call_obj("load", res_path, "Shader", 1_i64) rescue nil)
-              if !cached_obj.pointer.null? && cached_obj.pointer != @pointer
+              if cached_obj.alive? && cached_obj != self
                 cached_obj.call("set_code", code) rescue nil
               end
             end
