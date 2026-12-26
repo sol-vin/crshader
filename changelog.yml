@@ -23,9 +23,13 @@ settings:
       title: "\U0001F6E0️ Chores & Tooling"
       bullet: •
 releases:
-- version: 0.1.92
+- version: 0.1.93
   date: "2026-12-25"
   status: active
+  entries: []
+- version: 0.1.92
+  date: "2026-12-25"
+  status: released
   entries: []
 - version: 0.1.91
   date: "2026-12-25"
