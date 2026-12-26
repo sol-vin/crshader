@@ -1,4 +1,6 @@
 # CARBON CHANGELOG
+## [0.1.92] - 2026-12-25
+---
 ## [0.1.91] - 2026-12-25
 ### 🛠️ Chores & Tooling
 - • **[DEPS]** upgrade lapis to 4.8-stable v0.7.26 (aeb4995a) and cradare2 v0.2.36 (v0.1.90) ([`761077c`](https://github.com/sol-vin/crshader/commit/761077c))

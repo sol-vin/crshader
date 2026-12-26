@@ -13,12 +13,22 @@ module CrShader
   node ResourceFormatLoaderCRShader < Godot::ResourceFormatLoader do
     @@instance : ResourceFormatLoaderCRShader? = nil
     @@registered : Bool = false
+    @@shutdown_hooked : Bool = false
+
+    private def self.ensure_shutdown_hook! : Void
+      return if @@shutdown_hooked
+      @@shutdown_hooked = true
+      Godot::Bridge.register_shutdown_callback do
+        unregister
+      end
+    end
 
     def self.ensure_registered : Void
       return if @@registered
       rl_ptr = Bridge.get_singleton("ResourceLoader")
       return if rl_ptr.null?
 
+      ensure_shutdown_hook!
       r_loader = Godot::ResourceLoader.new(rl_ptr)
       if loader = Godot.create(CrShader::ResourceFormatLoaderCRShader)
         @@instance = loader
@@ -34,14 +44,20 @@ module CrShader
       @@instance = nil
       @@registered = false
 
-      return unless loader && loader.alive?
+      return unless loader && !loader.pointer.null?
 
       rl_ptr = Bridge.get_singleton("ResourceLoader")
       unless rl_ptr.null?
         r_loader = Godot::ResourceLoader.new(rl_ptr)
         r_loader.remove_resource_format_loader(loader) rescue (r_loader.call("remove_resource_format_loader", loader) rescue nil)
       end
-      loader.destroy rescue nil if loader.alive?
+      if loader.alive?
+        if loader.is_a?(Godot::RefCounted)
+          loader.unreference rescue nil
+        else
+          loader.destroy rescue nil
+        end
+      end
     end
 
     def self.resolve_file_path(target_path : String) : String
@@ -114,12 +130,22 @@ module CrShader
   node ResourceFormatSaverCRShader < Godot::ResourceFormatSaver do
     @@instance : ResourceFormatSaverCRShader? = nil
     @@registered : Bool = false
+    @@shutdown_hooked : Bool = false
+
+    private def self.ensure_shutdown_hook! : Void
+      return if @@shutdown_hooked
+      @@shutdown_hooked = true
+      Godot::Bridge.register_shutdown_callback do
+        unregister
+      end
+    end
 
     def self.ensure_registered : Void
       return if @@registered
       rs_ptr = Bridge.get_singleton("ResourceSaver")
       return if rs_ptr.null?
 
+      ensure_shutdown_hook!
       r_saver = Godot::ResourceSaver.new(rs_ptr)
       if saver = Godot.create(CrShader::ResourceFormatSaverCRShader)
         @@instance = saver
@@ -135,14 +161,20 @@ module CrShader
       @@instance = nil
       @@registered = false
 
-      return unless saver && saver.alive?
+      return unless saver && !saver.pointer.null?
 
       rs_ptr = Bridge.get_singleton("ResourceSaver")
       unless rs_ptr.null?
         r_saver = Godot::ResourceSaver.new(rs_ptr)
         r_saver.remove_resource_format_saver(saver) rescue (r_saver.call("remove_resource_format_saver", saver) rescue nil)
       end
-      saver.destroy rescue nil if saver.alive?
+      if saver.alive?
+        if saver.is_a?(Godot::RefCounted)
+          saver.unreference rescue nil
+        else
+          saver.destroy rescue nil
+        end
+      end
     end
 
     def self._godot_has_virtual_method(method_name : String) : Bool

@@ -6,6 +6,17 @@ module CrShader
 
   class VariantCache
     @godot_shaders : Hash(UInt64, Godot::Shader) = {} of UInt64 => Godot::Shader
+    @godot_shutdown_hooked : Bool = false
+
+    private def ensure_godot_shutdown_hook! : Void
+      return if @godot_shutdown_hooked
+      @godot_shutdown_hooked = true
+      Godot::Bridge.register_shutdown_callback do
+        @mutex.synchronize do
+          @godot_shaders.clear
+        end
+      end
+    end
 
     def get_or_create_godot_shader(
       source : String,
@@ -37,6 +48,7 @@ module CrShader
       return nil unless shader.alive?
       shader.set_code(variant.code)
 
+      ensure_godot_shutdown_hook!
       @mutex.synchronize do
         @godot_shaders[variant.key] = shader
       end
