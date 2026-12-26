@@ -23,9 +23,20 @@ settings:
       title: "\U0001F6E0️ Chores & Tooling"
       bullet: •
 releases:
-- version: 0.1.90
+- version: 0.1.91
   date: "2026-12-25"
   status: active
+  entries:
+  - type: chore
+    description: upgrade lapis to 4.8-stable v0.7.26 (aeb4995a) and cradare2 v0.2.36
+      (v0.1.90)
+    bullet: •
+    badge: '[DEPS]'
+    hash: 761077c
+    author: Ian Rash
+- version: 0.1.90
+  date: "2026-12-25"
+  status: released
   entries: []
 - version: 0.1.89
   date: "2026-12-17"
